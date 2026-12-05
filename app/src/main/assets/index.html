@@ -208,6 +208,21 @@ if(navigator.mediaDevices?.enumerateDevices){try{const ds=await navigator.mediaD
 md.innerHTML=kv({'Cameras':k('videoinput').length,'Microphones':k('audioinput').length,'Speakers':k('audiooutput').length||NA})+'<p class="note" id="dl"></p>';const names=[...lb(k('videoinput')),...lb(k('audioinput'))];$('#dl',md).textContent=names.length?names.join(' · '):'Device names stay hidden until a site is given camera or mic permission.'}catch(_){md.innerHTML=empty('Device list was blocked.')}}else md.innerHTML=empty('This browser can’t list media devices here.');
 return()=>{if(ss){ss.onvoiceschanged=null;ss.cancel()}}}},
 
+{id:'permissions',g:DEV,n:'Permissions',d:'Ask for each device permission and see whether it is granted. Granting one lets the matching tool work.',r(el){
+const P=[['Location','geolocation','Lets the Sensors tool read GPS.'],['Camera','camera','Lets a site open the camera.'],['Microphone','microphone','Lets a site open the mic.'],['Notifications','notifications','Lets the app show notifications.'],['Clipboard','clipboard-read','Lets the app read what you copied.']];
+el.innerHTML='<div id="pl">'+P.map(([n,,d])=>`<div class="hl"><b>${esc(n)}</b><code class="note">${esc(d)}</code><span style="display:flex;gap:8px;align-items:center"><span class="st" data-p="${n}">checking…</span><button class="btn" data-ask="${n}">Ask</button></span></div>`).join('')+'</div><p class="note" id="pn" style="margin-top:14px"></p>';
+const set=(n,txt,ok)=>{const s=el.querySelector(`.st[data-p="${esc(n)}"]`);if(s){s.textContent=txt;s.style.color=ok===true?'var(--ok)':ok===false?'var(--bad)':'var(--mute)'}};
+const refresh=async()=>{for(const[n,q]of P){if(!navigator.permissions?.query){set(n,'tap Ask');continue}try{const r=await navigator.permissions.query({name:q});set(n,r.state,r.state==='granted'?true:r.state==='denied'?false:null);r.onchange=()=>set(n,r.state,r.state==='granted'?true:r.state==='denied'?false:null)}catch(_){set(n,'tap Ask')}}};
+const stop=s=>s.getTracks().forEach(t=>t.stop());
+const ask=async n=>{const pn=$('#pn',el);pn.textContent='';try{
+if(n==='Location')await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:15000}));
+else if(n==='Camera')stop(await navigator.mediaDevices.getUserMedia({video:true}));
+else if(n==='Microphone')stop(await navigator.mediaDevices.getUserMedia({audio:true}));
+else if(n==='Notifications'){const r=await Notification.requestPermission();set(n,r,r==='granted'?true:r==='denied'?false:null)}
+else if(n==='Clipboard'){await navigator.clipboard.readText();set(n,'granted',true)}
+pn.textContent=n+' request sent.'}catch(e){pn.innerHTML=`<span class="err">${esc(n)} was refused or isn’t available: ${esc(e.message||e.name)}</span>`}refresh()};
+el.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(b)ask(b.dataset.ask)});refresh()}},
+
 {id:'features',g:DEV,n:'Feature support',d:'Which web APIs this browser offers. Green means available.',r(el){const n=navigator,w=window,doc=document;
 const F=[['WebGPU','gpu' in n],['WebGL 2','WebGL2RenderingContext' in w],['WebAssembly',typeof WebAssembly==='object'],['Web Workers','Worker' in w],['Service Worker','serviceWorker' in n],['SharedArrayBuffer',typeof SharedArrayBuffer==='function'],['OffscreenCanvas','OffscreenCanvas' in w],['WebSocket','WebSocket' in w],['WebRTC','RTCPeerConnection' in w],['WebTransport','WebTransport' in w],['Bluetooth','bluetooth' in n],['USB','usb' in n],['Serial','serial' in n],['HID','hid' in n],['NFC','NDEFReader' in w],['MIDI','requestMIDIAccess' in n],['Gamepad','getGamepads' in n],['WebXR (VR/AR)','xr' in n],['Vibration','vibrate' in n],['Geolocation','geolocation' in n],['Notifications','Notification' in w],['Push','PushManager' in w],['Wake Lock','wakeLock' in n],['Web Share','share' in n],['Clipboard','clipboard' in n],['Battery','getBattery' in n],['Network info','connection' in n],['Device memory','deviceMemory' in n],['Speech synthesis','speechSynthesis' in w],['Speech recognition','SpeechRecognition' in w||'webkitSpeechRecognition' in w],['WebAuthn / passkeys','PublicKeyCredential' in w],['Payment Request','PaymentRequest' in w],['File System Access','showOpenFilePicker' in w],['EyeDropper','EyeDropper' in w],['Picture-in-Picture','pictureInPictureEnabled' in doc],['Fullscreen','fullscreenEnabled' in doc||'webkitFullscreenEnabled' in doc],['Pointer Lock','exitPointerLock' in doc],['Screen capture',!!n.mediaDevices?.getDisplayMedia],['Compression Streams','CompressionStream' in w],['View Transitions','startViewTransition' in doc],['Popover',HTMLElement.prototype.hasOwnProperty('popover')],['Secure context',isSecureContext]];
 const on=F.filter(f=>f[1]).length;el.innerHTML=`<div class="big">${on}<span style="font-size:.45em;color:var(--mute)"> of ${F.length}</span></div><p class="note">features available in this browser</p><div class="feat" style="margin-top:16px">${F.map(([a,b])=>cell(a,b)).join('')}</div>`}},
@@ -232,12 +247,21 @@ $('#go',el).onclick=()=>{const C=['#ff0000','#00ff00','#0000ff','#ffffff','#0000
 const end=()=>{o.remove();removeEventListener('keydown',k);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};const k=e=>{if(e.key==='Escape')end()};
 o.onclick=()=>{i++;if(i>=C.length)end();else o.style.background=C[i]};addEventListener('keydown',k);document.body.appendChild(o);document.documentElement.requestFullscreen?.().catch(()=>{})}}},
 
-{id:'keys',g:DEV,n:'Keyboard test',d:'Press any key to see its name, code and modifiers.',r(el){
-el.innerHTML='<div class="kbox"><div class="big" id="kk">Press any key</div></div><input class="f" id="kin" placeholder="On a phone? Tap here to open the keyboard" style="width:100%;margin:12px 0" autocomplete="off"><div id="kd"></div><p class="lab" style="margin-top:18px">Recent keys</p><div class="hist mono" id="kh"></div>';
-const h=[],L=['Standard','Left','Right','Numpad'],SC=[' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'];
+{id:'keys',g:DEV,n:'Keyboard test',d:'Press any key to see its name, code and modifiers. The key log records what you type here — only in this app, never other apps.',r(el){
+el.innerHTML=`<div class="kbox"><div class="big" id="kk">Press any key</div></div><input class="f" id="kin" placeholder="On a phone? Tap here to open the keyboard" style="width:100%;margin:12px 0" autocomplete="off"><div id="kd"></div>
+<div class="row" style="margin-top:20px"><button class="btn" id="klog" aria-pressed="false">Start key log</button><button class="btn" id="kcp">Copy log</button><button class="btn" id="kcl">Clear</button><span class="note"><b id="kn">0</b> keys logged</span></div>
+<pre id="kl" style="max-height:260px;overflow:auto">The log records keys you type into this app, with the time of each. It can’t see keys you type in other apps — Android keeps each app’s input to itself.</pre>
+<p class="lab" style="margin-top:18px">Recent keys</p><div class="hist mono" id="kh"></div>`;
+const h=[],log=[],L=['Standard','Left','Right','Numpad'],SC=[' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'];
+let logging=false;const kl=$('#kl',el);
+const render=()=>{$('#kn',el).textContent=log.length;if(!log.length){kl.textContent='Logging… type anything.';return}kl.textContent=log.slice(-300).join('\n')};
 const on=e=>{if(!e.target.matches?.('input,textarea')&&SC.includes(e.key))e.preventDefault();const nm=e.key===' '?'Space':e.key;
 $('#kk',el).textContent=nm;$('#kd',el).innerHTML=kv({'key':e.key===' '?'" "':e.key,'code':e.code,'keyCode':e.keyCode,'Location':L[e.location]??e.location,'Modifiers':[e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',e.metaKey&&'Meta'].filter(Boolean).join(' + ')||'None','Held down':e.repeat?'Yes':'No'});
-h.unshift(nm);if(h.length>24)h.length=24;$('#kh',el).innerHTML=h.map(x=>`<span>${esc(x)}</span>`).join('')};
+h.unshift(nm);if(h.length>24)h.length=24;$('#kh',el).innerHTML=h.map(x=>`<span>${esc(x)}</span>`).join('');
+if(logging&&!e.repeat){const t=new Date().toLocaleTimeString(undefined,{hour12:false});const m=[e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',e.metaKey&&'Meta'].filter(Boolean).join('+');log.push(`${t}  ${m?m+'+':''}${nm}`);render()}};
+$('#klog',el).onclick=e=>{logging=!logging;e.currentTarget.setAttribute('aria-pressed',logging);e.currentTarget.textContent=logging?'Pause key log':'Start key log';if(logging)render()};
+$('#kcp',el).onclick=e=>copy(log.join('\n'),e.currentTarget);
+$('#kcl',el).onclick=()=>{log.length=0;$('#kn',el).textContent='0';kl.textContent=logging?'Logging… type anything.':'Log cleared.'};
 addEventListener('keydown',on);return()=>removeEventListener('keydown',on)}},
 
 {id:'performance',g:DEV,n:'Performance',d:'Live frame rate plus a CPU benchmark you can compare between devices.',r(el){

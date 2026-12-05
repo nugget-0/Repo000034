@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -24,6 +25,7 @@ import androidx.webkit.WebViewAssetLoader;
 public class MainActivity extends Activity {
     private static final int FILE_REQ = 1;
     private static final int LOC_REQ = 2;
+    private static final int MEDIA_REQ = 3;
     // Served from a real https origin so crypto, sensors and clipboard count as a secure context.
     private static final String START = "https://appassets.androidplatform.net/assets/index.html";
 
@@ -31,6 +33,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
+    private PermissionRequest pendingMedia;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,6 +85,23 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                pendingMedia = request;
+                boolean wantsCam = false, wantsMic = false;
+                for (String r : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) wantsCam = true;
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) wantsMic = true;
+                }
+                java.util.ArrayList<String> need = new java.util.ArrayList<>();
+                if (wantsCam && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+                    need.add(Manifest.permission.CAMERA);
+                if (wantsMic && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                    need.add(Manifest.permission.RECORD_AUDIO);
+                if (need.isEmpty()) grantMedia();
+                else requestPermissions(need.toArray(new String[0]), MEDIA_REQ);
+            }
+
+            @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
@@ -102,12 +122,23 @@ public class MainActivity extends Activity {
         else web.loadUrl(START);
     }
 
+    private void grantMedia() {
+        if (pendingMedia == null) return;
+        pendingMedia.grant(pendingMedia.getResources());
+        pendingMedia = null;
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         if (code == LOC_REQ && geoCallback != null) {
             boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
             geoCallback.invoke(geoOrigin, ok, false);
             geoCallback = null;
+        } else if (code == MEDIA_REQ && pendingMedia != null) {
+            boolean ok = results.length > 0;
+            for (int r : results) if (r != PackageManager.PERMISSION_GRANTED) ok = false;
+            if (ok) grantMedia();
+            else { pendingMedia.deny(); pendingMedia = null; }
         }
     }
 
