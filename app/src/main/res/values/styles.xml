@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nugget_yellow">#FFC61A</color>
+    <color name="nugget_black">#141414</color>
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:statusBarColor">@color/nugget_yellow</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/nugget_black</item>
+        <item name="android:windowBackground">@color/nugget_yellow</item>
+    </style>
+</resources>

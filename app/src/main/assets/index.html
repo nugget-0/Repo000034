@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nugget Toolbox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: workshop tool, direct, no fluff
+   IDEA: a pocket field kit — drawers of meters and decoders
+   PICTURE: the live readouts and tools themselves
+   COLOUR and TYPE: nugget yellow band, black ink; Chakra Petch + Inter + JetBrains Mono
+   LAYOUT: yellow strip, drawer list left, instrument panel right; chips on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#141414,#f2f0ea);--mute:light-dark(#5f5d56,#a29f97);--card:light-dark(#f5f4ef,#1b1b1b);--line:light-dark(#dedcd3,#2e2e2c);--y:#ffc61a;--yk:#141414;--ok:light-dark(#1d7a3a,#5fd38a);--bad:light-dark(#b3261e,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.mono,textarea,pre,code{font-family:"JetBrains Mono",ui-monospace,monospace}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--y);color:var(--yk);padding:18px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(32px,5vw,46px)}
+.top p{margin:4px 0 0;font-size:14px;font-weight:500}
+.find{width:min(320px,100%);min-height:44px;border:2px solid var(--yk);border-radius:10px;padding:8px 12px;background:#fff7d6;color:#141414;font-size:16px}
+</style>
+<header class="top"><div><h1>Nugget Toolbox</h1><p id="sum">Reading your device…</p></div><input class="find" id="find" type="search" placeholder="Find a tool…" aria-label="Find a tool" autocomplete="off"></header>
+
+<style>
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav{border-right:1px solid var(--line);padding:16px 10px 40px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+nav h3{font:600 13px Inter,sans-serif;color:var(--mute);margin:16px 10px 6px}
+nav button{display:block;width:100%;text-align:left;min-height:40px;padding:8px 12px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:15px}
+nav button:hover{background:var(--card)}
+nav button[aria-current=true]{background:var(--y);color:var(--yk);font-weight:600}
+main{padding:clamp(18px,3vw,36px) max(4vw,16px) 64px}
+.ph{margin-bottom:22px}.ph .g{font-size:13px;color:var(--mute);margin:0 0 4px;font-weight:600}.ph h2{font-size:clamp(28px,4vw,40px)}.ph p.d{color:var(--mute);margin:8px 0 0;max-width:65ch}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}nav{position:sticky;top:0;z-index:5;background:var(--bg);border-right:0;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:10px 12px;max-height:none}nav h3{flex:none;margin:0 4px 0 10px;align-self:center}nav h3:first-child{margin-left:0}nav button{flex:none;width:auto;border:1px solid var(--line);border-radius:999px;padding:8px 14px}}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.kv b{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.kv span{font-family:"JetBrains Mono",monospace;font-size:15px;overflow-wrap:anywhere}
+.big{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:clamp(44px,8vw,80px);line-height:1;overflow-wrap:anywhere}
+.sh{font-size:21px;margin:28px 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--ink)}
+.btn.p{background:var(--y);color:var(--yk);border-color:var(--y)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);font-size:15px;resize:vertical}
+.f{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-size:16px}
+.io{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}@media(max-width:900px){.io{grid-template-columns:1fr}}
+.lab{font-size:13px;color:var(--mute);font-weight:600;margin:0 0 6px}
+.note{font-size:14px;color:var(--mute)}.err{color:var(--bad)}
+.empty{padding:16px 18px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
+.feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+.feat div{display:flex;gap:9px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--bad)}.dot.on{background:var(--ok)}
+.meter{height:26px;border-radius:8px;background:var(--card);border:1px solid var(--line);overflow:hidden;margin:14px 0 18px}.meter i{display:block;height:100%;background:var(--y);transition:width .4s}
+pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+pre.dump{white-space:pre;overflow-x:auto;font-size:13px}
+.pad{position:relative;height:min(62vh,480px);border:2px dashed var(--line);border-radius:14px;touch-action:none;overflow:hidden}.pad canvas{position:absolute;inset:0;width:100%;height:100%}
+.sens{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}@media(max-width:600px){.sens{grid-template-columns:1fr}}
+.lvl{width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#fff6cc,var(--y));position:relative;border:3px solid var(--yk);margin:auto;box-shadow:inset 0 4px 14px #0003}
+.lvl i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border:2px solid var(--yk);border-radius:50%}
+.lvl b{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9f6de 55%,#7fcf95);box-shadow:0 2px 6px #0004;transition:transform .08s linear}
+.bars{display:flex;align-items:end;gap:2px;height:120px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:14px}.bars i{flex:1;background:var(--y);border-radius:2px 2px 0 0;min-height:2px}
+.hl{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.hl b{font-size:14px}.hl code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){.hl{grid-template-columns:minmax(0,1fr) auto}.hl b{grid-column:1/-1}}
+.kbox{display:grid;place-items:center;min-height:180px;background:var(--yk);color:var(--y);border-radius:16px;text-align:center;padding:20px}
+.hist{display:flex;flex-wrap:wrap;gap:6px}.hist span{padding:4px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.drop{display:grid;place-items:center;min-height:170px;border:2px dashed var(--line);border-radius:14px;text-align:center;padding:20px;cursor:pointer}.drop.on{border-color:var(--y);background:var(--card)}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:22px}@media(max-width:700px){.cgrid{grid-template-columns:1fr}}
+.sw{height:220px;border-radius:16px;border:1px solid var(--line);background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/20px 20px;overflow:hidden}.sw i{display:block;height:100%}
+.nb{display:grid;gap:12px}.nb .f{width:100%}
+.prev img{max-width:100%;max-height:320px;border-radius:12px;border:1px solid var(--line)}
+</style>
+<div class="wrap"><nav id="nav" aria-label="Tools"></nav><main id="main"></main></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NA='—';
+const kv=o=>'<div class="kv">'+Object.entries(o).map(([k,v])=>`<div><b>${esc(k)}</b><span>${esc(v===undefined||v===null||v===''?NA:v)}</span></div>`).join('')+'</div>';
+const empty=t=>`<p class="empty">${esc(t)}</p>`;
+const cell=(n,on)=>`<div><span class="dot${on?' on':''}"></span>${esc(n)}</div>`;
+const fb=n=>{if(n==null||isNaN(n))return NA;const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(1):n)+' '+u[i]};
+const hex=u=>Array.from(u,b=>b.toString(16).padStart(2,'0')).join('');
+const te=new TextEncoder(),td=new TextDecoder();
+const flash=(b,t)=>{if(!b)return;const o=b.dataset.o||(b.dataset.o=b.textContent);b.textContent=t;setTimeout(()=>b.textContent=o,1200)};
+async function copy(t,b){if(window.NuggetApp){try{NuggetApp.copy(t);flash(b,'Copied');return}catch(_){}}try{await navigator.clipboard.writeText(t);flash(b,'Copied')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();flash(b,ok?'Copied':'Copy blocked')}}
+const hrow=(n,v)=>`<div class="hl"><b>${esc(n)}</b><code>${esc(v)}</code><button class="btn" data-copy="${esc(v)}">Copy</button></div>`;
+const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const b64u8=b=>{b=b.replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+const toBytes=h=>{h=h.replace(/0x/gi,'').replace(/[^0-9a-f]/gi,'');if(h.length%2)throw Error('odd number of hex digits');const u=new Uint8Array(h.length/2);for(let i=0;i<u.length;i++)u[i]=parseInt(h.substr(i*2,2),16);return u};
+
+function brw(){const u=navigator.userAgent;const t=[['Edge',/Edg[A-Z]?\/([\d.]+)/],['Opera',/OPR\/([\d.]+)/],['Samsung Internet',/SamsungBrowser\/([\d.]+)/],['Firefox',/(?:Firefox|FxiOS)\/([\d.]+)/],['Chrome',/(?:Chrome|CriOS)\/([\d.]+)/],['Safari',/Version\/([\d.]+).*Safari/]];for(const[n,r]of t){const m=u.match(r);if(m)return n+' '+m[1].split('.')[0]}return 'Unknown browser'}
+const osn=()=>{const u=navigator.userAgent;return /Android/.test(u)?'Android':/iPhone|iPad|iPod/.test(u)?'iOS':/Mac OS X/.test(u)?(navigator.maxTouchPoints>1?'iPadOS':'macOS'):/Windows/.test(u)?'Windows':/CrOS/.test(u)?'ChromeOS':/Linux/.test(u)?'Linux':'Unknown OS'};
+$('#sum').textContent=`${osn()} · ${brw()} · ${navigator.hardwareConcurrency||'?'} cores · ${screen.width}×${screen.height} screen`;
+
+/* ---------- hashing ---------- */
+let CT;const crc32=u=>{if(!CT){CT=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CT[n]=c>>>0}}let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return((c^0xFFFFFFFF)>>>0).toString(16).padStart(8,'0')};
+function md5(u){const K=new Uint32Array(64),S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*2**32);
+const l=u.length,n=((l+8)>>>6)+1,w=new Uint32Array(n*16);for(let i=0;i<l;i++)w[i>>2]|=u[i]<<((i%4)*8);w[l>>2]|=0x80<<((l%4)*8);w[n*16-2]=(l*8)>>>0;w[n*16-1]=Math.floor(l/0x20000000);
+let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+for(let j=0;j<n*16;j+=16){let A=a0,B=b0,C=c0,D=d0;for(let i=0;i<64;i++){let F,g;if(i<16){F=(B&C)|(~B&D);g=i}else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16}else if(i<48){F=B^C^D;g=(3*i+5)%16}else{F=C^(B|~D);g=(7*i)%16}
+F=(F+A+K[i]+w[j+g])|0;A=D;D=C;C=B;const s=S[(i>>4)*4+i%4];B=(B+((F<<s)|(F>>>(32-s))))|0}a0=(a0+A)|0;b0=(b0+B)|0;c0=(c0+C)|0;d0=(d0+D)|0}
+return [a0,b0,c0,d0].map(x=>{let h='';for(let i=0;i<4;i++)h+=((x>>>(i*8))&255).toString(16).padStart(2,'0');return h}).join('')}
+async function hashes(u){const o=[['MD5',md5(u)],['CRC32',crc32(u)]];if(crypto.subtle){for(const a of['SHA-1','SHA-256','SHA-384','SHA-512'])o.push([a,hex(new Uint8Array(await crypto.subtle.digest(a,u)))])}return o}
+
+/* ---------- codecs ---------- */
+const shift=(s,n)=>s.replace(/[a-z]/gi,c=>{const b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+(n%26)+26)%26+b)});
+const MO={a:'.-',b:'-...',c:'-.-.',d:'-..',e:'.',f:'..-.',g:'--.',h:'....',i:'..',j:'.---',k:'-.-',l:'.-..',m:'--',n:'-.',o:'---',p:'.--.',q:'--.-',r:'.-.',s:'...',t:'-',u:'..-',v:'...-',w:'.--',x:'-..-',y:'-.--',z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.','.':'.-.-.-',',':'--..--','?':'..--..',"'":'.----.','!':'-.-.--','/':'-..-.','(':'-.--.',')':'-.--.-','&':'.-...',':':'---...',';':'-.-.-.','=':'-...-','+':'.-.-.','-':'-....-','_':'..--.-','"':'.-..-.','$':'...-..-','@':'.--.-.'};
+const MR=Object.fromEntries(Object.entries(MO).map(([k,v])=>[v,k]));
+const HE={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const CODECS=[
+{id:'base64',n:'Base64',d:'Standard Base64, with full Unicode (UTF-8) support.',e:s=>u8b64(te.encode(s)),dc:s=>td.decode(b64u8(s))},
+{id:'base64url',n:'Base64URL',d:'The URL-safe Base64 used in JWTs and links: - and _ instead of + and /, no padding.',e:s=>u8b64(te.encode(s)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dc:s=>td.decode(b64u8(s))},
+{id:'url',n:'URL encode',d:'Percent-encoding for links and query strings. Decoding also turns + into spaces.',e:s=>encodeURIComponent(s),dc:s=>decodeURIComponent(s.replace(/\+/g,' '))},
+{id:'html',n:'HTML entities',d:'Escapes < > & quotes and non-ASCII characters; decodes any named or numeric entity.',e:s=>s.replace(/[&<>"']|[^\x00-\x7e]/gu,c=>HE[c]||`&#x${c.codePointAt(0).toString(16)};`),dc:s=>new DOMParser().parseFromString('<!doctype html><body>'+s,'text/html').body.textContent},
+{id:'hex',n:'Hex',d:'Text as UTF-8 bytes in hexadecimal. Decoding ignores spaces, 0x prefixes and other separators.',e:s=>Array.from(te.encode(s),b=>b.toString(16).padStart(2,'0')).join(' '),dc:s=>td.decode(toBytes(s))},
+{id:'binary',n:'Binary',d:'Text as 8-bit UTF-8 bytes. Decoding accepts spaced groups or one long run of bits.',e:s=>Array.from(te.encode(s),b=>b.toString(2).padStart(8,'0')).join(' '),dc:s=>{const t=s.replace(/[^01\s]/g,'').trim();if(!t)return '';const g=/\s/.test(t)?t.split(/\s+/):t.match(/.{1,8}/g);return td.decode(new Uint8Array(g.map(x=>parseInt(x,2))))}},
+{id:'unicode',n:'Unicode escapes',d:'\\uXXXX and \\u{…} escapes, as used in JavaScript and JSON. Decoding also reads \\xXX.',e:s=>Array.from(s,c=>{const p=c.codePointAt(0);return p>31&&p<127?c:p>0xffff?'\\u{'+p.toString(16)+'}':'\\u'+p.toString(16).padStart(4,'0')}).join(''),dc:s=>s.replace(/\\u\{([0-9a-f]+)\}|\\u([0-9a-f]{4})|\\x([0-9a-f]{2})/gi,(m,a,b,c)=>String.fromCodePoint(parseInt(a||b||c,16)))},
+{id:'morse',n:'Morse code',d:'Letters are split by spaces and words by a slash. Unknown codes decode as ?.',e:s=>s.toLowerCase().trim().split(/\s+/).map(w=>Array.from(w,c=>MO[c]||'').filter(Boolean).join(' ')).filter(Boolean).join(' / '),dc:s=>s.replace(/[•·]/g,'.').replace(/[–—−]/g,'-').trim().split(/\s*\/\s*|\s{3,}/).map(w=>w.trim().split(/\s+/).map(c=>c?(MR[c]||'?'):'').join('')).join(' ').toUpperCase()},
+{id:'rot13',n:'ROT13',d:'Moves every letter 13 places. The same step encodes and decodes.',e:s=>shift(s,13),dc:s=>shift(s,13)},
+{id:'caesar',n:'Caesar cipher',d:'Moves letters by any amount. Decode shifts them back.',p:{l:'Shift',v:3},e:(s,n)=>shift(s,n),dc:(s,n)=>shift(s,-n)},
+{id:'atbash',n:'Atbash',d:'Mirrors the alphabet: A↔Z, B↔Y. The same step encodes and decodes.',e:s=>s.replace(/[a-z]/gi,c=>{const b=c<='Z'?65:97;return String.fromCharCode(b+25-(c.charCodeAt(0)-b))}),dc:null},
+{id:'a1z26',n:'A1Z26',d:'Letters as their place in the alphabet, A=1 to Z=26, joined by dashes.',e:s=>s.toLowerCase().split(/\s+/).map(w=>Array.from(w).filter(c=>c>='a'&&c<='z').map(c=>c.charCodeAt(0)-96).join('-')).filter(Boolean).join(' '),dc:s=>s.trim().split(/\s+/).map(w=>w.split(/[-,.]/).filter(Boolean).map(x=>{const v=+x;if(!(v>=1&&v<=26))throw Error(`${x} isn't between 1 and 26`);return String.fromCharCode(96+v)}).join('')).join(' ')},
+{id:'reverse',n:'Reverse text',d:'Flips the text backwards, keeping emoji and accents intact.',e:s=>Array.from(s).reverse().join(''),dc:null}];
+CODECS.forEach(c=>{if(!c.dc)c.dc=c.e});
+function codecTool(c){return{id:c.id,g:'Encode & decode',n:c.n,d:c.d,r(el){
+el.innerHTML=`<div class="row"><button class="btn" data-m="e" aria-pressed="true">Encode</button><button class="btn" data-m="d" aria-pressed="false">Decode</button>${c.p?`<label class="row" style="margin:0 6px">${esc(c.p.l)} <input class="f" type="number" id="cp" value="${c.p.v}" style="width:90px"></label>`:''}<button class="btn" id="sw">Swap</button><button class="btn" id="cl">Clear</button></div>
+<div class="io"><div><p class="lab">Input</p><textarea id="ci" spellcheck="false">Hello from Nugget Toolbox!</textarea></div><div><p class="lab">Output</p><textarea id="co" readonly spellcheck="false"></textarea><div class="row"><button class="btn p" id="cc">Copy output</button><span class="note err" id="ce"></span></div></div></div>`;
+let m='e';const ci=$('#ci',el),co=$('#co',el),ce=$('#ce',el),cp=$('#cp',el);
+const run=()=>{ce.textContent='';if(!ci.value){co.value='';return}try{co.value=(m==='e'?c.e:c.dc)(ci.value,cp?(+cp.value||0):0)}catch(e){co.value='';ce.textContent=`Couldn't ${m==='e'?'encode':'decode'}: ${e.message}`}};
+const mode=x=>{m=x;el.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));run()};
+el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>mode(b.dataset.m));
+ci.oninput=run;if(cp)cp.oninput=run;
+$('#sw',el).onclick=()=>{ci.value=co.value;mode(m==='e'?'d':'e')};
+$('#cl',el).onclick=()=>{ci.value='';run();ci.focus()};
+$('#cc',el).onclick=e=>copy(co.value,e.currentTarget);run()}}}
+
+/* ---------- device tools ---------- */
+const DEV='Device';
+const T=[
+{id:'overview',g:DEV,n:'Overview',d:'The basics about this device and browser.',r(el){const n=navigator,ua=n.userAgentData;
+el.innerHTML=`<div class="big" style="font-size:clamp(34px,6vw,58px);margin-bottom:20px">${esc(osn())} · ${esc(brw())}</div>`+kv({'Platform':ua?.platform||n.platform,'Mobile':ua?(ua.mobile?'Yes':'No'):(/Mobi|Android/i.test(n.userAgent)?'Yes':'No'),'CPU threads':n.hardwareConcurrency,'Memory':n.deviceMemory?n.deviceMemory+' GB'+(n.deviceMemory>=8?' or more':''):NA,'Screen':`${screen.width} × ${screen.height} @ ${devicePixelRatio}x`,'Touch points':n.maxTouchPoints,'Languages':(n.languages||[n.language]).join(', '),'Time zone':Intl.DateTimeFormat().resolvedOptions().timeZone,'UTC offset':(()=>{const o=-new Date().getTimezoneOffset();return 'UTC'+(o<0?'−':'+')+String(Math.floor(Math.abs(o)/60)).padStart(2,'0')+':'+String(Math.abs(o)%60).padStart(2,'0')})(),'Online':n.onLine?'Yes':'No','Cookies':n.cookieEnabled?'On':'Off','Do Not Track':n.doNotTrack==='1'?'On':'Off','Automation':n.webdriver?'Detected':'No','Secure context':isSecureContext?'Yes':'No'})+`<div id="he"></div><h3 class="sh">User agent</h3><pre id="ua"></pre>`;
+$('#ua',el).textContent=n.userAgent;
+if(ua?.getHighEntropyValues)ua.getHighEntropyValues(['model','platformVersion','architecture','bitness','fullVersionList']).then(h=>{$('#he',el).innerHTML='<h3 class="sh">Hardware details</h3>'+kv({'Model':h.model||'Not shared','OS version':h.platformVersion,'Architecture':h.architecture,'Bitness':h.bitness?h.bitness+'-bit':NA,'Browser build':(h.fullVersionList||[]).filter(b=>!/Not|Brand/i.test(b.brand)).map(b=>b.brand+' '+b.version).join(', ')})}).catch(()=>{})}},
+
+{id:'screen',g:DEV,n:'Screen',d:'Resolution, pixel density, colour support and a live refresh-rate reading.',r(el){el.innerHTML='<p class="lab">Refresh rate</p><div class="big" id="hz">…</div><p class="note">Counted from animation frames each second.</p><div id="sv" style="margin-top:20px"></div>';
+const mq=q=>matchMedia(q).matches;
+const draw=()=>{$('#sv',el).innerHTML=kv({'Screen':`${screen.width} × ${screen.height}`,'Available':`${screen.availWidth} × ${screen.availHeight}`,'Window':`${innerWidth} × ${innerHeight}`,'Pixel ratio':devicePixelRatio+'x','Physical pixels':`${Math.round(screen.width*devicePixelRatio)} × ${Math.round(screen.height*devicePixelRatio)}`,'Colour depth':screen.colorDepth+'-bit','Orientation':screen.orientation?`${screen.orientation.type} (${screen.orientation.angle}°)`:NA,'Pointer':mq('(pointer:coarse)')?'Coarse (touch)':mq('(pointer:fine)')?'Fine (mouse)':'None','Hover':mq('(hover:hover)')?'Yes':'No','Colour gamut':mq('(color-gamut:rec2020)')?'Rec. 2020':mq('(color-gamut:p3)')?'Display P3':'sRGB','HDR':mq('(dynamic-range:high)')?'Yes':'No','Theme':mq('(prefers-color-scheme:dark)')?'Dark':'Light','Reduced motion':mq('(prefers-reduced-motion:reduce)')?'On':'Off','Contrast':mq('(prefers-contrast:more)')?'More':'Normal'})};
+draw();addEventListener('resize',draw);
+let f=0,t0=performance.now(),raf;const loop=t=>{f++;if(t-t0>=1000){$('#hz',el).textContent=Math.round(f*1000/(t-t0))+' Hz';f=0;t0=t}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+return()=>{removeEventListener('resize',draw);cancelAnimationFrame(raf)}}},
+
+{id:'battery',g:DEV,n:'Battery',d:'Charge level, charging state and time estimates, updating live.',async r(el){
+if(!navigator.getBattery){el.innerHTML=empty("This browser doesn't share battery info (Safari and Firefox hide it).");return}
+el.innerHTML='<div class="big" id="bl">…</div><div class="meter"><i id="bm" style="width:0"></i></div><div id="bk"></div>';
+let b;try{b=await navigator.getBattery()}catch(e){el.innerHTML=empty('Battery info was blocked here.');return}
+const tm=s=>s===Infinity||s==null||isNaN(s)?NA:`${Math.floor(s/3600)}h ${Math.round(s%3600/60)}m`;
+const d=()=>{$('#bl',el).textContent=Math.round(b.level*100)+'%';$('#bm',el).style.width=b.level*100+'%';$('#bk',el).innerHTML=kv({'Status':b.charging?'Charging':'On battery','Time to full':b.charging?tm(b.chargingTime):NA,'Time left':b.charging?NA:tm(b.dischargingTime)})};
+const E=['levelchange','chargingchange','chargingtimechange','dischargingtimechange'];d();E.forEach(x=>b.addEventListener(x,d));return()=>E.forEach(x=>b.removeEventListener(x,d))}},
+
+{id:'network',g:DEV,n:'Network',d:'Connection status, estimated speed and latency.',r(el){const c=navigator.connection;
+const d=()=>{el.innerHTML=`<div class="big">${navigator.onLine?'Online':'Offline'}</div><div style="margin-top:20px">`+kv({'Effective type':c?.effectiveType?.toUpperCase(),'Connection':c?.type,'Downlink':c?.downlink!=null?c.downlink+' Mbps':NA,'Max downlink':c?.downlinkMax!=null&&isFinite(c.downlinkMax)?c.downlinkMax+' Mbps':NA,'Round trip':c?.rtt!=null?c.rtt+' ms':NA,'Data saver':c?(c.saveData?'On':'Off'):NA})+'</div>'+(c?'<p class="note">Speeds are the browser’s own rough estimates, capped for privacy.</p>':'<p class="note">This browser hides connection details, so only online status is shown.</p>')};
+d();addEventListener('online',d);addEventListener('offline',d);c?.addEventListener?.('change',d);return()=>{removeEventListener('online',d);removeEventListener('offline',d);c?.removeEventListener?.('change',d)}}},
+
+{id:'gpu',g:DEV,n:'GPU',d:'Graphics chip, WebGL limits and WebGPU support.',r(el){const cv=document.createElement('canvas');let gl=cv.getContext('webgl2');const v2=!!gl;if(!gl)gl=cv.getContext('webgl');
+const o={'WebGL':gl?(v2?'WebGL 2':'WebGL 1'):'Not supported'};
+if(gl){const x=gl.getExtension('WEBGL_debug_renderer_info');Object.assign(o,{'Vendor':x?gl.getParameter(x.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR),'Renderer':x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),'GLSL':gl.getParameter(gl.SHADING_LANGUAGE_VERSION),'Max texture':gl.getParameter(gl.MAX_TEXTURE_SIZE)+' px','Max viewport':Array.from(gl.getParameter(gl.MAX_VIEWPORT_DIMS)).join(' × '),'Texture units':gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS),'Extensions':(gl.getSupportedExtensions()||[]).length});gl.getExtension('WEBGL_lose_context')?.loseContext()}
+o['WebGPU']=navigator.gpu?'Supported':'Not supported';
+el.innerHTML=`<div class="big" style="font-size:clamp(28px,4.5vw,44px);margin-bottom:20px">${esc(o.Renderer||o.WebGL)}</div>`+kv(o)+'<div id="gp"></div>';
+if(navigator.gpu)navigator.gpu.requestAdapter().then(a=>{if(!a)return;const i=a.info||{};$('#gp',el).innerHTML='<h3 class="sh">WebGPU adapter</h3>'+kv({'Vendor':i.vendor,'Architecture':i.architecture,'Device':i.device,'Description':i.description,'Max buffer':fb(a.limits.maxBufferSize),'Max texture':a.limits.maxTextureDimension2D+' px'})}).catch(()=>{})}},
+
+{id:'storage',g:DEV,n:'Storage',d:'How much space this site can use, and which storage types work.',async r(el){let e={},p=NA;
+try{e=await navigator.storage?.estimate()||{}}catch(_){}try{if(navigator.storage?.persisted)p=(await navigator.storage.persisted())?'Yes':'No'}catch(_){}
+const t=k=>{try{const s=window[k];s.setItem('_nt','1');s.removeItem('_nt');return 'Works'}catch(_){return 'Blocked'}};
+const pct=e.quota?e.usage/e.quota*100:0;
+el.innerHTML=`<div class="big">${esc(fb(e.usage))}</div><p class="note">used of ${esc(fb(e.quota))} this site may use (${pct.toFixed(pct<1?3:1)}%)</p><div class="meter"><i style="width:${Math.max(pct,.6)}%"></i></div>`+kv({'Usage':fb(e.usage),'Quota':fb(e.quota),'Persistent':p,'localStorage':t('localStorage'),'sessionStorage':t('sessionStorage'),'IndexedDB':window.indexedDB?'Available':'Missing','Cache API':'caches' in window?'Available':'Missing','Cookies':navigator.cookieEnabled?'On':'Off'})}},
+
+{id:'sensors',g:DEV,n:'Sensors & location',d:'Tilt, motion and GPS readings, with a bubble level.',r(el){
+el.innerHTML=`<div class="sens"><div class="lvl" aria-label="Bubble level"><i></i><b id="bub"></b></div><div><div class="row" style="margin-top:0"><button class="btn p" id="ms">Start motion sensors</button><button class="btn" id="gs">Get location</button></div><div id="mo"></div><p class="note" id="mn">Lay the phone flat and centre the bubble. Sensors and location need permission and may be blocked inside an embedded preview; open the page directly if nothing happens.</p></div></div><div id="geo"></div>`;
+const st={o:{},m:{}},bub=$('#bub',el),f2=v=>v==null?NA:v.toFixed(2);let pend=false,got=false;
+const show=()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;$('#mo',el).innerHTML=kv({...st.o,...st.m})})};
+const cl=v=>Math.max(-45,Math.min(45,v));
+const ori=e=>{got=true;const b=e.beta||0,g=e.gamma||0;st.o={'Compass (α)':(e.alpha??0).toFixed(1)+'°','Front/back (β)':b.toFixed(1)+'°','Left/right (γ)':g.toFixed(1)+'°'};bub.style.transform=`translate(${-cl(g)/45*80}px,${-cl(b)/45*80}px)`;show()};
+const mot=e=>{got=true;const a=e.accelerationIncludingGravity||{},r=e.rotationRate||{};st.m={'Accel X':f2(a.x),'Accel Y':f2(a.y),'Accel Z':f2(a.z),'Spin α':f2(r.alpha),'Spin β':f2(r.beta),'Spin γ':f2(r.gamma)};show()};
+let tmr;
+$('#ms',el).onclick=async e=>{try{if(window.DeviceOrientationEvent?.requestPermission){if(await DeviceOrientationEvent.requestPermission()!=='granted')throw Error('denied')}if(window.DeviceMotionEvent?.requestPermission)await DeviceMotionEvent.requestPermission()}catch(_){$('#mn',el).textContent='Permission for motion sensors was refused.';return}
+addEventListener('deviceorientation',ori);addEventListener('devicemotion',mot);e.currentTarget.textContent='Listening…';tmr=setTimeout(()=>{if(!got)$('#mn',el).textContent='No sensor data yet. This device may not have these sensors, or the page is blocked from them.'},2500)};
+$('#gs',el).onclick=()=>{const g=$('#geo',el);if(!navigator.geolocation){g.innerHTML=empty('No location support here.');return}g.innerHTML='<p class="note">Finding you…</p>';
+navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;g.innerHTML='<h3 class="sh">Location</h3>'+kv({'Latitude':c.latitude.toFixed(6),'Longitude':c.longitude.toFixed(6),'Accuracy':Math.round(c.accuracy)+' m','Altitude':c.altitude!=null?c.altitude.toFixed(1)+' m':NA,'Speed':c.speed!=null?(c.speed*3.6).toFixed(1)+' km/h':NA,'Heading':c.heading!=null&&!isNaN(c.heading)?Math.round(c.heading)+'°':NA,'Fix time':new Date(p.timestamp).toLocaleTimeString()})},er=>{g.innerHTML=empty('Location failed: '+er.message)},{enableHighAccuracy:true,timeout:15000})};
+return()=>{removeEventListener('deviceorientation',ori);removeEventListener('devicemotion',mot);clearTimeout(tmr)}}},
+
+{id:'media',g:DEV,n:'Media & voices',d:'Cameras, mics, playable formats and text-to-speech voices.',async r(el){
+el.innerHTML=`<h3 class="sh" style="margin-top:0">Devices</h3><div id="md"><p class="note">Checking…</p></div><h3 class="sh">Formats this browser can play</h3><div class="feat" id="cd"></div><h3 class="sh">Speech voices</h3><div class="row"><input class="f" id="stx" value="Hello from Nugget Toolbox" style="flex:1 1 220px" aria-label="Text to speak"><select class="f" id="svo" aria-label="Voice" style="max-width:100%"></select><button class="btn p" id="spk">Speak</button></div><p class="note" id="vn"></p>`;
+const v=document.createElement('video');const C=[['MP4 · H.264','video/mp4; codecs="avc1.42E01E"'],['MP4 · HEVC','video/mp4; codecs="hvc1.1.6.L93.B0"'],['MP4 · AV1','video/mp4; codecs="av01.0.05M.08"'],['WebM · VP8','video/webm; codecs="vp8"'],['WebM · VP9','video/webm; codecs="vp9"'],['Ogg · Theora','video/ogg; codecs="theora"'],['MP3','audio/mpeg'],['AAC','audio/mp4; codecs="mp4a.40.2"'],['Opus','audio/ogg; codecs="opus"'],['Vorbis','audio/ogg; codecs="vorbis"'],['FLAC','audio/flac'],['WAV','audio/wav']];
+$('#cd',el).innerHTML=C.map(([n,t])=>cell(n,v.canPlayType(t)!=='')).join('');
+const ss=window.speechSynthesis;
+const fill=()=>{const vs=ss.getVoices();$('#svo',el).innerHTML=vs.map((x,i)=>`<option value="${i}">${esc(x.name)} (${esc(x.lang)})</option>`).join('');$('#vn',el).textContent=vs.length+' voices installed'+(vs.length?'':' (some browsers load them a moment later)')};
+if(ss){fill();ss.onvoiceschanged=fill;$('#spk',el).onclick=()=>{ss.cancel();const u=new SpeechSynthesisUtterance($('#stx',el).value);u.voice=ss.getVoices()[$('#svo',el).value]||null;ss.speak(u)}}else{$('#vn',el).textContent='Text-to-speech isn’t available here.'}
+const md=$('#md',el);
+if(navigator.mediaDevices?.enumerateDevices){try{const ds=await navigator.mediaDevices.enumerateDevices();const k=x=>ds.filter(d=>d.kind===x);const lb=k=>k.map(d=>d.label).filter(Boolean);
+md.innerHTML=kv({'Cameras':k('videoinput').length,'Microphones':k('audioinput').length,'Speakers':k('audiooutput').length||NA})+'<p class="note" id="dl"></p>';const names=[...lb(k('videoinput')),...lb(k('audioinput'))];$('#dl',md).textContent=names.length?names.join(' · '):'Device names stay hidden until a site is given camera or mic permission.'}catch(_){md.innerHTML=empty('Device list was blocked.')}}else md.innerHTML=empty('This browser can’t list media devices here.');
+return()=>{if(ss){ss.onvoiceschanged=null;ss.cancel()}}}},
+
+{id:'features',g:DEV,n:'Feature support',d:'Which web APIs this browser offers. Green means available.',r(el){const n=navigator,w=window,doc=document;
+const F=[['WebGPU','gpu' in n],['WebGL 2','WebGL2RenderingContext' in w],['WebAssembly',typeof WebAssembly==='object'],['Web Workers','Worker' in w],['Service Worker','serviceWorker' in n],['SharedArrayBuffer',typeof SharedArrayBuffer==='function'],['OffscreenCanvas','OffscreenCanvas' in w],['WebSocket','WebSocket' in w],['WebRTC','RTCPeerConnection' in w],['WebTransport','WebTransport' in w],['Bluetooth','bluetooth' in n],['USB','usb' in n],['Serial','serial' in n],['HID','hid' in n],['NFC','NDEFReader' in w],['MIDI','requestMIDIAccess' in n],['Gamepad','getGamepads' in n],['WebXR (VR/AR)','xr' in n],['Vibration','vibrate' in n],['Geolocation','geolocation' in n],['Notifications','Notification' in w],['Push','PushManager' in w],['Wake Lock','wakeLock' in n],['Web Share','share' in n],['Clipboard','clipboard' in n],['Battery','getBattery' in n],['Network info','connection' in n],['Device memory','deviceMemory' in n],['Speech synthesis','speechSynthesis' in w],['Speech recognition','SpeechRecognition' in w||'webkitSpeechRecognition' in w],['WebAuthn / passkeys','PublicKeyCredential' in w],['Payment Request','PaymentRequest' in w],['File System Access','showOpenFilePicker' in w],['EyeDropper','EyeDropper' in w],['Picture-in-Picture','pictureInPictureEnabled' in doc],['Fullscreen','fullscreenEnabled' in doc||'webkitFullscreenEnabled' in doc],['Pointer Lock','exitPointerLock' in doc],['Screen capture',!!n.mediaDevices?.getDisplayMedia],['Compression Streams','CompressionStream' in w],['View Transitions','startViewTransition' in doc],['Popover',HTMLElement.prototype.hasOwnProperty('popover')],['Secure context',isSecureContext]];
+const on=F.filter(f=>f[1]).length;el.innerHTML=`<div class="big">${on}<span style="font-size:.45em;color:var(--mute)"> of ${F.length}</span></div><p class="note">features available in this browser</p><div class="feat" style="margin-top:16px">${F.map(([a,b])=>cell(a,b)).join('')}</div>`}},
+
+{id:'touch',g:DEV,n:'Touch test',d:'Draw with fingers or a pen to check multi-touch and dead zones. Pen pressure changes line width.',r(el){
+el.innerHTML='<div class="row" style="margin-top:0"><span class="big" id="tc" style="font-size:48px">0</span><span class="note">touching now · most at once: <b id="tm">0</b></span><button class="btn" id="tx" style="margin-left:auto">Clear</button></div><div class="pad" id="pd"><canvas></canvas></div>';
+const pd=$('#pd',el),cv=$('canvas',pd),ctx=cv.getContext('2d'),act=new Map();let mx=0;
+const size=()=>{const r=pd.getBoundingClientRect();cv.width=Math.round(r.width*devicePixelRatio);cv.height=Math.round(r.height*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)};
+const ro=new ResizeObserver(size);ro.observe(pd);
+const col=id=>`hsl(${(id*67)%360} 85% 52%)`;
+const upd=()=>{$('#tc',el).textContent=act.size;$('#tm',el).textContent=mx};
+const dot=e=>{const r=pd.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,p=act.get(e.pointerId);ctx.strokeStyle=ctx.fillStyle=col(e.pointerId);ctx.lineWidth=Math.max(2,(e.pressure||.5)*12);ctx.lineCap='round';ctx.beginPath();if(p){ctx.moveTo(p.x,p.y);ctx.lineTo(x,y);ctx.stroke()}else{ctx.arc(x,y,14,0,7);ctx.fill()}act.set(e.pointerId,{x,y})};
+pd.onpointerdown=e=>{try{pd.setPointerCapture(e.pointerId)}catch(_){}act.delete(e.pointerId);dot(e);mx=Math.max(mx,act.size);upd()};
+pd.onpointermove=e=>{if(act.has(e.pointerId))dot(e)};
+pd.onpointerup=pd.onpointercancel=e=>{act.delete(e.pointerId);upd()};
+$('#tx',el).onclick=()=>{ctx.clearRect(0,0,cv.width,cv.height);mx=act.size;upd()};
+return()=>ro.disconnect()}},
+
+{id:'pixels',g:DEV,n:'Dead pixel test',d:'Fills the screen with solid colours so dead or stuck pixels and backlight bleed stand out.',r(el){
+el.innerHTML=`<div class="row" style="margin-top:0">${['#ff0000','#00ff00','#0000ff','#ffffff','#000000','#808080'].map(c=>`<span style="width:56px;height:56px;border-radius:12px;border:1px solid var(--line);background:${c}"></span>`).join('')}</div><p>Each tap moves to the next colour. Tapping on the last one closes the test.</p><button class="btn p" id="go">Start pixel test</button>`;
+$('#go',el).onclick=()=>{const C=['#ff0000','#00ff00','#0000ff','#ffffff','#000000','#808080'];let i=0;const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99;cursor:pointer;background:'+C[0];
+const end=()=>{o.remove();removeEventListener('keydown',k);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};const k=e=>{if(e.key==='Escape')end()};
+o.onclick=()=>{i++;if(i>=C.length)end();else o.style.background=C[i]};addEventListener('keydown',k);document.body.appendChild(o);document.documentElement.requestFullscreen?.().catch(()=>{})}}},
+
+{id:'keys',g:DEV,n:'Keyboard test',d:'Press any key to see its name, code and modifiers.',r(el){
+el.innerHTML='<div class="kbox"><div class="big" id="kk">Press any key</div></div><input class="f" id="kin" placeholder="On a phone? Tap here to open the keyboard" style="width:100%;margin:12px 0" autocomplete="off"><div id="kd"></div><p class="lab" style="margin-top:18px">Recent keys</p><div class="hist mono" id="kh"></div>';
+const h=[],L=['Standard','Left','Right','Numpad'],SC=[' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'];
+const on=e=>{if(!e.target.matches?.('input,textarea')&&SC.includes(e.key))e.preventDefault();const nm=e.key===' '?'Space':e.key;
+$('#kk',el).textContent=nm;$('#kd',el).innerHTML=kv({'key':e.key===' '?'" "':e.key,'code':e.code,'keyCode':e.keyCode,'Location':L[e.location]??e.location,'Modifiers':[e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',e.metaKey&&'Meta'].filter(Boolean).join(' + ')||'None','Held down':e.repeat?'Yes':'No'});
+h.unshift(nm);if(h.length>24)h.length=24;$('#kh',el).innerHTML=h.map(x=>`<span>${esc(x)}</span>`).join('')};
+addEventListener('keydown',on);return()=>removeEventListener('keydown',on)}},
+
+{id:'performance',g:DEV,n:'Performance',d:'Live frame rate plus a CPU benchmark you can compare between devices.',r(el){
+el.innerHTML=`<div class="row" style="align-items:end;gap:28px;margin-top:0"><div><p class="lab">Frame rate</p><div class="big" id="fps">…</div></div><div><p class="lab">Frame time</p><div class="big" id="ftm" style="font-size:clamp(32px,6vw,52px)">…</div></div></div><div class="bars" id="bars"></div><p class="note">Last 60 seconds. Dips mean stutter or the tab being throttled.</p>
+<h3 class="sh">CPU benchmark</h3><p class="note">Runs maths for 1.5 seconds on one thread, then on all ${esc(navigator.hardwareConcurrency||'?')} threads at once. Higher is faster.</p><button class="btn p" id="bm">Run benchmark</button><div id="br" style="margin-top:14px"></div><div id="mem"></div>`;
+const hist=[];let f=0,t0=performance.now(),raf;
+const loop=t=>{f++;const dt=t-t0;if(dt>=1000){const v=Math.round(f*1000/dt);$('#fps',el).textContent=v;$('#ftm',el).textContent=(dt/f).toFixed(1)+' ms';hist.push(v);if(hist.length>60)hist.shift();const top=Math.max(60,...hist);$('#bars',el).innerHTML=hist.map(x=>`<i style="height:${x/top*100}%"></i>`).join('');f=0;t0=t}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+const pm=performance.memory;if(pm)$('#mem',el).innerHTML='<h3 class="sh">JavaScript memory</h3>'+kv({'Used':fb(pm.usedJSHeapSize),'Allocated':fb(pm.totalJSHeapSize),'Limit':fb(pm.jsHeapSizeLimit)});
+const WK='onmessage=e=>{const end=performance.now()+e.data;let n=0,x=0;while(performance.now()<end){for(let i=1;i<20000;i++)x+=Math.sqrt(i)*Math.sin(i);n++}postMessage(n+(x>1e300?1:0))}';
+const runW=k=>{const url=URL.createObjectURL(new Blob([WK],{type:'text/javascript'}));return Promise.all(Array.from({length:k},()=>new Promise(res=>{let w;try{w=new Worker(url)}catch(_){res(-1);return}w.onmessage=e=>{res(e.data);w.terminate()};w.onerror=()=>{res(-1);w.terminate()};w.postMessage(1500)}))).finally(()=>URL.revokeObjectURL(url))};
+$('#bm',el).onclick=async e=>{const b=e.currentTarget,br=$('#br',el);b.disabled=true;b.textContent='Running single thread…';
+const s=await runW(1);if(s[0]<0){br.innerHTML=empty('Background threads are blocked here, so the benchmark can’t run.');b.disabled=false;b.textContent='Run benchmark';return}
+b.textContent='Running all threads…';const k=navigator.hardwareConcurrency||4;const m=(await runW(k)).filter(x=>x>0).reduce((a,x)=>a+x,0);
+br.innerHTML=kv({'Single-thread score':s[0],'Multi-thread score':m,'Threads used':k,'Scaling':(m/s[0]).toFixed(1)+'x'});b.disabled=false;b.textContent='Run again'};
+return()=>cancelAnimationFrame(raf)}},
+
+{id:'sound',g:DEV,n:'Speaker & vibration',d:'Tone generator for testing speakers and hearing range, left/right channels, and vibration patterns.',r(el){
+el.innerHTML=`<div class="big" id="fq">440 Hz</div><input type="range" id="fr" min="0" max="1000" style="width:100%;margin-top:14px" aria-label="Frequency">
+<div class="row">${[50,100,440,1000,4000,10000,15000,17400].map(f=>`<button class="btn" data-f="${f}">${f>=1000?f/1000+'k':f}</button>`).join('')}</div>
+<div class="row"><select class="f" id="wv" aria-label="Wave shape">${['sine','square','sawtooth','triangle'].map(w=>`<option>${w}</option>`).join('')}</select><label class="row" style="margin:0">Volume <input type="range" id="vl" min="0" max="100" value="30"></label></div>
+<div class="row"><button class="btn p" id="pb">Play tone</button><button class="btn" data-p="-1" aria-pressed="false">Left</button><button class="btn" data-p="0" aria-pressed="true">Both</button><button class="btn" data-p="1" aria-pressed="false">Right</button></div>
+<p class="note">Start quietly. Very high tones (15k+) are often inaudible to adults; that's normal.</p>
+<h3 class="sh">Vibration</h3>${navigator.vibrate?'<div class="row"><button class="btn" data-v="200">Short</button><button class="btn" data-v="1000">Long</button><button class="btn" data-v="100,60,100,60,100">Triple</button><button class="btn" data-v="100,80,100,80,100,250,300,80,300,80,300,250,100,80,100,80,100">SOS</button></div>':empty("This browser can't vibrate (iPhones don't support it).")}`;
+let F=440,pan=0,ac,osc,gn,pn;const fr=$('#fr',el),pb=$('#pb',el);
+const toV=f=>Math.round(1000*Math.log(f/20)/Math.log(1000));fr.value=toV(F);
+const lab=()=>{$('#fq',el).textContent=(F>=1000?(F/1000).toFixed(F>=10000?1:2)+' kHz':Math.round(F)+' Hz')};
+const setF=f=>{F=f;lab();if(osc)osc.frequency.setTargetAtTime(F,ac.currentTime,.01)};
+fr.oninput=()=>setF(20*Math.pow(1000,fr.value/1000));
+const vol=()=>$('#vl',el).value/100*.5;
+const play=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();osc=ac.createOscillator();gn=ac.createGain();pn=ac.createStereoPanner?ac.createStereoPanner():null;osc.type=$('#wv',el).value;osc.frequency.value=F;gn.gain.value=vol();osc.connect(gn);if(pn){pn.pan.value=pan;gn.connect(pn);pn.connect(ac.destination)}else gn.connect(ac.destination);osc.start();pb.textContent='Stop'}catch(e){pb.textContent='Audio blocked'}};
+const stop=()=>{try{osc&&osc.stop()}catch(_){}osc=null;pb.textContent='Play tone'};
+$('#wv',el).onchange=e=>{if(osc)osc.type=e.target.value};$('#vl',el).oninput=()=>{if(gn)gn.gain.value=vol()};
+el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.f){setF(+b.dataset.f);fr.value=toV(F)}
+if(b.dataset.p!=null){pan=+b.dataset.p;el.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(pn)pn.pan.value=pan}
+if(b.dataset.v)navigator.vibrate(b.dataset.v.split(',').map(Number));
+if(b===pb)osc?stop():play()};
+return()=>{stop();ac&&ac.close().catch(()=>{})}}}
+];
+
+/* ---------- convert & generate ---------- */
+const CG='Convert & generate';
+T.push(
+{id:'hash',g:CG,n:'Hash generator',d:'MD5, CRC32 and SHA hashes of text or a file. Everything runs on your device.',r(el){
+el.innerHTML='<textarea id="hi" spellcheck="false">Hello from Nugget Toolbox!</textarea><div class="row"><label class="btn" style="display:inline-flex;align-items:center">Hash a file instead<input type="file" id="hf" hidden></label><span class="note" id="hn"></span></div><div id="ho"></div>';
+let tk=0;const show=async(u,label)=>{const my=++tk;$('#hn',el).textContent=label;const o=await hashes(u);if(my!==tk)return;$('#ho',el).innerHTML=o.map(([a,b])=>hrow(a,b)).join('')+(crypto.subtle?'':'<p class="note">SHA hashes need a secure (https) page.</p>')};
+const fromText=()=>show(te.encode($('#hi',el).value),te.encode($('#hi',el).value).length+' bytes of text');
+$('#hi',el).oninput=fromText;
+$('#hf',el).onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#ho',el).innerHTML='<p class="note">Reading file…</p>';show(new Uint8Array(await f.arrayBuffer()),`${f.name} · ${fb(f.size)}`)};
+el.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.dataset.copy,b)});fromText()}},
+
+{id:'jwt',g:CG,n:'JWT decoder',d:'Reads the header, payload and expiry of a JSON Web Token. The signature is not checked.',r(el){
+const now=Math.floor(Date.now()/1000),b64=o=>u8b64(te.encode(JSON.stringify(o))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const sample=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:'nugget-0',name:'Sample user',role:'player',iat:now-3600,exp:now+3600})+'.c2lnbmF0dXJlLW5vdC1yZWFs';
+el.innerHTML=`<p class="lab">Token (a sample is filled in)</p><textarea id="jt" spellcheck="false" style="min-height:120px"></textarea><div id="jo" style="margin-top:16px"></div>`;
+const jt=$('#jt',el);jt.value=sample;
+const run=()=>{const o=$('#jo',el);const p=jt.value.trim().replace(/^Bearer\s+/i,'').split('.');if(!p[0]){o.innerHTML='';return}
+try{if(p.length<2)throw Error('a JWT has parts split by dots');const H=JSON.parse(td.decode(b64u8(p[0]))),P=JSON.parse(td.decode(b64u8(p[1])));
+const dt=v=>typeof v==='number'?new Date(v*1000).toLocaleString():NA;const ex=typeof P.exp==='number'?(P.exp<now?'Expired':'Not expired'):'No expiry';
+o.innerHTML=`<div class="big" style="font-size:clamp(30px,5vw,48px);color:${P.exp<now?'var(--bad)':'var(--ok)'}">${ex}</div><div style="margin:16px 0">`+kv({'Algorithm':H.alg,'Issued':dt(P.iat),'Expires':dt(P.exp),'Not before':dt(P.nbf),'Subject':P.sub,'Issuer':P.iss})+`</div><div class="io"><div><p class="lab">Header</p><pre id="jh"></pre></div><div><p class="lab">Payload</p><pre id="jp"></pre></div></div>`;
+$('#jh',o).textContent=JSON.stringify(H,null,2);$('#jp',o).textContent=JSON.stringify(P,null,2)}catch(e){o.innerHTML=`<p class="err">Couldn’t read this token: ${esc(e.message)}</p>`}};
+jt.oninput=run;run()}},
+
+{id:'numbers',g:CG,n:'Number bases',d:'Binary, octal, decimal, hex and any base up to 36. Works with huge numbers.',r(el){
+const B=[[2,'Binary'],[8,'Octal'],[10,'Decimal'],[16,'Hexadecimal'],[36,'Base 36']];
+el.innerHTML='<div class="nb">'+B.map(([b,n])=>`<label><span class="lab" style="display:block">${n} (base ${b})</span><input class="f mono" data-b="${b}" spellcheck="false" autocomplete="off" autocapitalize="off"></label>`).join('')+`<div><span class="lab" style="display:flex;gap:8px;align-items:center">Custom base <input class="f" id="cb" type="number" min="2" max="36" value="3" style="width:80px;min-height:36px" aria-label="Custom base"></span><input class="f mono" data-b="c" spellcheck="false" autocomplete="off" aria-label="Custom base value" style="margin-top:6px"></div></div><p class="note err" id="ne"></p><div id="nx"></div>`;
+const ins=[...el.querySelectorAll('[data-b]')],cb=$('#cb',el);
+const base=i=>i.dataset.b==='c'?Math.min(36,Math.max(2,+cb.value||10)):+i.dataset.b;
+const parse=(s,b)=>{s=s.trim().toLowerCase().replace(/[\s_,]/g,'');let neg=false;if(s[0]==='-'){neg=true;s=s.slice(1)}
+if(b===16)s=s.replace(/^0x/,'');if(b===2)s=s.replace(/^0b/,'');if(b===8)s=s.replace(/^0o/,'');if(!s)return null;
+let n=0n;const Bb=BigInt(b);for(const c of s){const d=parseInt(c,36);if(isNaN(d)||d>=b)throw Error(`"${c}" isn't a base-${b} digit`);n=n*Bb+BigInt(d)}return neg?-n:n};
+let cur=2026n;
+const fill=src=>{for(const i of ins)if(i!==src)i.value=cur==null?'':cur.toString(base(i));const a=cur==null?null:(cur<0n?-cur:cur);
+$('#nx',el).innerHTML=a==null?'':kv({'Bits':a.toString(2).length,'Bytes':Math.ceil(a.toString(2).length/8),'As character':cur>=32n&&cur<=0x10FFFFn&&!(cur>=0xD800n&&cur<=0xDFFFn)?String.fromCodePoint(Number(cur)):NA,'Scientific':a>0n?Number(cur).toExponential(4):'0'})};
+ins.forEach(i=>i.oninput=()=>{try{cur=parse(i.value,base(i));$('#ne',el).textContent='';fill(i)}catch(e){$('#ne',el).textContent=e.message}});
+cb.oninput=()=>fill(null);fill(null)}},
+
+{id:'time',g:CG,n:'Timestamp converter',d:'Unix seconds, milliseconds or any date, shown in local time, UTC and relative time.',r(el){
+el.innerHTML=`<p class="lab">Unix time now</p><div class="row" style="margin-top:0"><span class="big mono" id="tn" style="font-family:'JetBrains Mono',monospace;font-size:clamp(34px,7vw,64px)"></span><button class="btn" id="tcp">Copy</button></div><p class="lab" style="margin-top:22px">Convert a timestamp or date</p><input class="f mono" id="ti" style="width:100%" placeholder="1765000000, 1765000000000 or 2026-12-06 14:30" autocomplete="off"><div id="to" style="margin-top:14px"></div>`;
+const tick=()=>{$('#tn',el).textContent=Math.floor(Date.now()/1000)};tick();const iv=setInterval(tick,1000);
+$('#tcp',el).onclick=e=>copy(String(Math.floor(Date.now()/1000)),e.currentTarget);
+const rel=ms=>{const rtf=new Intl.RelativeTimeFormat(undefined,{numeric:'auto'});let d=(ms-Date.now())/1000;for(const[k,u]of[[60,'second'],[60,'minute'],[24,'hour'],[7,'day'],[4.345,'week'],[12,'month'],[Infinity,'year']]){if(Math.abs(d)<k)return rtf.format(Math.round(d),u);d/=k}};
+const run=()=>{const s=$('#ti',el).value.trim(),o=$('#to',el);if(!s){o.innerHTML='';return}let ms,kind;
+if(/^-?\d+(\.\d+)?$/.test(s)){const n=+s,a=Math.abs(n);if(a>=1e17){ms=n/1e6;kind='nanoseconds'}else if(a>=1e14){ms=n/1e3;kind='microseconds'}else if(a>=1e11){ms=n;kind='milliseconds'}else{ms=n*1000;kind='seconds'}}else{ms=Date.parse(s);kind='date text'}
+const d=new Date(ms);if(isNaN(d)){o.innerHTML='<p class="err">That doesn’t look like a date or timestamp.</p>';return}
+const doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
+o.innerHTML=`<p class="note">Read as ${kind}.</p>`+kv({'Local':d.toLocaleString(undefined,{dateStyle:'full',timeStyle:'medium'}),'UTC (ISO 8601)':d.toISOString(),'Unix seconds':Math.floor(ms/1000),'Unix milliseconds':Math.round(ms),'Relative':rel(ms),'Day of year':doy})};
+$('#ti',el).oninput=run;$('#ti',el).value=String(Math.floor(Date.now()/1000)-86400);run();return()=>clearInterval(iv)}},
+
+{id:'color',g:CG,n:'Colour converter',d:'Type any CSS colour to get HEX, RGB, HSL, CMYK and contrast against white and black.',r(el){
+el.innerHTML=`<div class="cgrid"><div class="sw"><i id="sw"></i></div><div><div class="row" style="margin-top:0"><input class="f mono" id="ct" value="#ffc61a" aria-label="Colour" style="flex:1" autocomplete="off" autocapitalize="off"><input type="color" id="cpk" value="#ffc61a" aria-label="Pick a colour" style="width:56px;height:44px;border:0;background:none;padding:0;cursor:pointer"></div><p class="note">Hex, rgb(), hsl(), oklch() or names like tomato all work.</p></div></div><div id="cout" style="margin-top:8px"></div>`;
+const cx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});cx.canvas.width=cx.canvas.height=1;
+const h2=v=>Math.round(v).toString(16).padStart(2,'0');
+const run=()=>{const s=$('#ct',el).value.trim(),o=$('#cout',el);if(!s||!CSS.supports('color',s)){o.innerHTML='<p class="err">Not a colour I can read.</p>';return}
+cx.clearRect(0,0,1,1);cx.fillStyle='#000';cx.fillStyle=s;cx.fillRect(0,0,1,1);const[r,g,b,A]=cx.getImageData(0,0,1,1).data,a=A/255;
+$('#sw',el).style.background=s;const h6='#'+h2(r)+h2(g)+h2(b);$('#cpk',el).value=h6;
+const R=r/255,G=g/255,Bb=b/255,mx=Math.max(R,G,Bb),mn=Math.min(R,G,Bb),l=(mx+mn)/2,dd=mx-mn;let H=0,S=0;
+if(dd){S=dd/(1-Math.abs(2*l-1));H=mx===R?((G-Bb)/dd)%6:mx===G?(Bb-R)/dd+2:(R-G)/dd+4;H=Math.round(H*60);if(H<0)H+=360}
+const k=1-mx,cm=v=>k<1?Math.round((1-v-k)/(1-k)*100):0;
+const lin=c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4,L=.2126*lin(R)+.7152*lin(G)+.0722*lin(Bb);
+const cw=(1.05/(L+.05)).toFixed(2),cb=((L+.05)/.05).toFixed(2),A2=+a.toFixed(2);
+o.innerHTML=[['HEX',a<1?h6+h2(A):h6],['RGB',a<1?`rgba(${r}, ${g}, ${b}, ${A2})`:`rgb(${r}, ${g}, ${b})`],['HSL',a<1?`hsla(${H}, ${Math.round(S*100)}%, ${Math.round(l*100)}%, ${A2})`:`hsl(${H}, ${Math.round(S*100)}%, ${Math.round(l*100)}%)`],['CMYK',`${cm(R)}% ${cm(G)}% ${cm(Bb)}% ${Math.round(k*100)}%`],['On white',cw+' : 1'+(cw>=4.5?' · readable':'')],['On black',cb+' : 1'+(cb>=4.5?' · readable':'')]].map(([x,y])=>hrow(x,y)).join('')};
+$('#ct',el).oninput=run;$('#cpk',el).oninput=e=>{$('#ct',el).value=e.target.value;run()};
+el.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.dataset.copy.split(' · ')[0],b)});run()}},
+
+{id:'json',g:CG,n:'JSON formatter',d:'Validate, pretty-print, minify or sort the keys of JSON.',r(el){
+el.innerHTML=`<div class="row" style="margin-top:0"><button class="btn" data-a="pretty" aria-pressed="true">Pretty</button><button class="btn" data-a="min" aria-pressed="false">Minify</button><button class="btn" data-a="sort" aria-pressed="false">Sort keys</button><button class="btn p" id="jcp">Copy result</button></div><div class="io"><div><p class="lab">Input</p><textarea id="ji" spellcheck="false">{"game":"Nugget Dash","players":[{"name":"nugget","score":4200},{"name":"guest","score":980}],"settings":{"sound":true,"speed":1.5}}</textarea></div><div><p class="lab">Result</p><textarea id="jo" readonly spellcheck="false"></textarea></div></div><p id="js" class="note"></p>`;
+let A='pretty';const sk=v=>Array.isArray(v)?v.map(sk):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>(o[k]=sk(v[k]),o),{}):v;
+const stats=v=>{let keys=0,depth=0;const w=(x,d)=>{depth=Math.max(depth,d);if(x&&typeof x==='object'){if(!Array.isArray(x))keys+=Object.keys(x).length;Object.values(x).forEach(y=>w(y,d+1))}};w(v,0);return{keys,depth}};
+const run=()=>{const s=$('#ji',el).value,js=$('#js',el);if(!s.trim()){$('#jo',el).value='';js.textContent='';return}
+try{const v=JSON.parse(s),out=A==='min'?JSON.stringify(v):JSON.stringify(A==='sort'?sk(v):v,null,2);$('#jo',el).value=out;const st=stats(v);js.className='note';js.textContent=`Valid JSON · ${st.keys} keys · ${st.depth} levels deep · ${fb(te.encode(out).length)}`}
+catch(e){$('#jo',el).value='';const m=/position (\d+)/.exec(e.message);let w='';if(m){const pre=s.slice(0,+m[1]);w=` (line ${pre.split('\n').length}, column ${pre.length-pre.lastIndexOf('\n')})`}js.className='note err';js.textContent='Invalid JSON: '+e.message+w}};
+el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{A=b.dataset.a;el.querySelectorAll('[data-a]').forEach(x=>x.setAttribute('aria-pressed',x===b));run()});
+$('#ji',el).oninput=run;$('#jcp',el).onclick=e=>copy($('#jo',el).value,e.currentTarget);run()}},
+
+{id:'text',g:CG,n:'Text tools',d:'Live counts plus case changes, line sorting and clean-up.',r(el){
+const X=[['UPPER',s=>s.toUpperCase()],['lower',s=>s.toLowerCase()],['Title Case',s=>s.toLowerCase().replace(/(^|\s)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())],['Sentence case',s=>s.toLowerCase().replace(/(^\s*|[.!?]\s+)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())],['camelCase',s=>W(s).map((w,i)=>i?w[0].toUpperCase()+w.slice(1).toLowerCase():w.toLowerCase()).join('')],['snake_case',s=>W(s).map(w=>w.toLowerCase()).join('_')],['kebab-case',s=>W(s).map(w=>w.toLowerCase()).join('-')],['Tidy spaces',s=>s.replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim()],['Sort lines',s=>s.split('\n').sort((a,b)=>a.localeCompare(b)).join('\n')],['Remove duplicate lines',s=>[...new Set(s.split('\n'))].join('\n')],['Remove empty lines',s=>s.split('\n').filter(l=>l.trim()).join('\n')],['Reverse lines',s=>s.split('\n').reverse().join('\n')]];
+const W=s=>s.trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+el.innerHTML=`<textarea id="tt" spellcheck="false">Nugget Toolbox is a pocket kit of device checks and decoders.
+It runs entirely in your browser. Nothing you type here is sent anywhere.</textarea><div class="row">${X.map((x,i)=>`<button class="btn" data-x="${i}">${esc(x[0])}</button>`).join('')}<button class="btn" id="tun" disabled>Undo</button><button class="btn p" id="tcp2">Copy</button></div><div id="tst"></div>`;
+const tt=$('#tt',el);let prev=null;
+const st=()=>{const s=tt.value,w=s.trim()?s.trim().split(/\s+/).length:0;$('#tst',el).innerHTML=kv({'Characters':Array.from(s).length,'Without spaces':Array.from(s.replace(/\s/g,'')).length,'Words':w,'Lines':s?s.split(/\r\n|\r|\n/).length:0,'Sentences':(s.match(/[.!?]+(\s|$)/g)||[]).length,'UTF-8 bytes':te.encode(s).length,'Unique characters':new Set(Array.from(s)).size,'Reading time':w?Math.max(1,Math.round(w/230))+' min':NA})};
+el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{prev=tt.value;tt.value=X[+b.dataset.x][1](tt.value);$('#tun',el).disabled=false;st()});
+$('#tun',el).onclick=e=>{if(prev!=null){tt.value=prev;prev=null;e.currentTarget.disabled=true;st()}};
+$('#tcp2',el).onclick=e=>copy(tt.value,e.currentTarget);tt.oninput=st;st()}},
+
+{id:'random',g:CG,n:'UUIDs & passwords',d:'Secure random UUIDs, passwords and numbers from your device’s crypto generator.',r(el){
+el.innerHTML=`<h3 class="sh" style="margin-top:0">Password</h3><div class="kbox" style="min-height:120px"><div class="mono" id="pw" style="font-size:clamp(18px,3.4vw,30px);overflow-wrap:anywhere"></div></div>
+<div class="row"><label class="row" style="margin:0">Length <input type="range" id="pl" min="4" max="64" value="20"> <b id="plv">20</b></label></div>
+<div class="row">${[['u','A–Z'],['l','a–z'],['d','0–9'],['s','Symbols']].map(([k,n])=>`<label class="btn" style="display:inline-flex;gap:8px;align-items:center"><input type="checkbox" data-k="${k}" checked> ${n}</label>`).join('')}<button class="btn" id="pg">New password</button><button class="btn p" id="pc">Copy</button></div>
+<h3 class="sh">UUID v4</h3><div id="uu"></div><button class="btn" id="ug">New UUIDs</button>
+<h3 class="sh">Random number</h3><div class="row"><input class="f" type="number" id="rmin" value="1" style="width:110px" aria-label="Minimum"><span>to</span><input class="f" type="number" id="rmax" value="100" style="width:110px" aria-label="Maximum"><button class="btn p" id="rg">Roll</button><span class="big" id="rv" style="font-size:48px;margin-left:10px"></span></div>`;
+const ri=n=>{const lim=Math.floor(2**32/n)*n,a=new Uint32Array(1);let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n};
+const uuid=()=>{if(crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=hex(b);return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`};
+const P={u:'ABCDEFGHJKLMNPQRSTUVWXYZ',l:'abcdefghijkmnopqrstuvwxyz',d:'23456789',s:'!@#$%^&*-_=+?'};
+const pw=()=>{const pool=[...el.querySelectorAll('[data-k]')].filter(c=>c.checked).map(c=>P[c.dataset.k]).join('');const n=+$('#pl',el).value;$('#plv',el).textContent=n;$('#pw',el).textContent=pool?Array.from({length:n},()=>pool[ri(pool.length)]).join(''):'Pick at least one set'};
+const uu=()=>{$('#uu',el).innerHTML=Array.from({length:4},uuid).map(u=>hrow('UUID',u)).join('')};
+const roll=()=>{let a=Math.ceil(+$('#rmin',el).value),b=Math.floor(+$('#rmax',el).value);if(isNaN(a)||isNaN(b)||b<a){$('#rv',el).textContent='?';return}$('#rv',el).textContent=a+ri(b-a+1)};
+$('#pl',el).oninput=pw;el.querySelectorAll('[data-k]').forEach(c=>c.onchange=pw);$('#pg',el).onclick=pw;$('#pc',el).onclick=e=>copy($('#pw',el).textContent,e.currentTarget);
+$('#ug',el).onclick=uu;$('#rg',el).onclick=roll;
+el.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.dataset.copy,b)});pw();uu();roll()}},
+
+{id:'file',g:CG,n:'File inspector',d:'Find out what a file really is from its bytes, see a hex dump, hashes and a preview. Nothing leaves your device.',r(el){
+el.innerHTML='<label class="drop" id="dz"><input type="file" id="fi" hidden><span><b style="font-size:19px">Drop a file here</b><br><span class="note">or tap to choose one</span></span></label><div id="fo"></div>';
+const MAGIC=[['89504e470d0a1a0a','PNG image'],['ffd8ff','JPEG image'],['474946383','GIF image'],['25504446','PDF document'],['504b0304','ZIP archive (also .docx, .xlsx, .apk, .jar)'],['1f8b','GZIP archive'],['377abcaf271c','7-Zip archive'],['526172211a07','RAR archive'],['7f454c46','ELF program (Linux/Android)'],['6465780a','Android DEX bytecode'],['4d5a','Windows program (.exe/.dll)'],['cafebabe','Java class or Mach-O'],['cffaedfe','Mach-O program (macOS)'],['0061736d','WebAssembly module'],['494433','MP3 audio (ID3)'],['fffb','MP3 audio'],['4f676753','Ogg media'],['664c6143','FLAC audio'],['1a45dfa3','WebM / Matroska video'],['53514c69746520666f726d61742033','SQLite database'],['424d','BMP image'],['00000100','ICO icon'],['774f4646','WOFF font'],['774f4632','WOFF2 font'],['3c3f786d6c','XML document'],['3c737667','SVG image'],['efbbbf','UTF-8 text (with BOM)']];
+const sniff=u=>{const h=hex(u.subarray(0,32)),as=i=>String.fromCharCode(...u.subarray(i,i+4));
+if(h.startsWith('52494646')){const t=as(8);return t==='WEBP'?'WebP image':t==='WAVE'?'WAV audio':t==='AVI '?'AVI video':'RIFF container'}
+if(as(4)==='ftyp'){const b=as(8).trim();return /^(heic|heix|mif1)/.test(b)?'HEIC/HEIF image':/^avif/.test(b)?'AVIF image':/^qt/.test(b)?'QuickTime video':/^M4A/.test(b)?'M4A audio':`MP4 video (${b})`}
+for(const[m,n]of MAGIC)if(h.startsWith(m))return n;return null};
+const dump=u=>{let o='';for(let i=0;i<u.length;i+=16){const r=u.subarray(i,i+16);o+=i.toString(16).padStart(8,'0')+'  '+Array.from(r,b=>b.toString(16).padStart(2,'0')).join(' ').padEnd(47)+'  '+Array.from(r,b=>b>31&&b<127?String.fromCharCode(b):'.').join('')+'\n'}return o};
+let url=null;
+const handle=async f=>{if(!f)return;const fo=$('#fo',el);fo.innerHTML='<p class="note">Reading…</p>';if(url){URL.revokeObjectURL(url);url=null}
+const head=new Uint8Array(await f.slice(0,4096).arrayBuffer());let isText=false;try{new TextDecoder('utf-8',{fatal:true}).decode(head,{stream:true});isText=!head.includes(0)}catch(_){}
+const kind=sniff(head)||(isText?'Plain text':'Unknown binary');
+fo.innerHTML=`<div class="big" style="font-size:clamp(28px,4.5vw,44px);margin:22px 0 16px">${esc(kind)}</div>`+kv({'Name':f.name,'Size':`${fb(f.size)} (${f.size.toLocaleString()} bytes)`,'Reported type':f.type||'None','Modified':f.lastModified?new Date(f.lastModified).toLocaleString():NA})+'<div class="prev" id="pv"></div><h3 class="sh">First 256 bytes</h3><pre class="dump" id="hd"></pre><h3 class="sh">Hashes</h3><div id="fh"><p class="note">Working…</p></div>';
+$('#hd',fo).textContent=dump(head.subarray(0,256))||'(empty file)';
+const pv=$('#pv',fo);
+if(f.type.startsWith('image/')){url=URL.createObjectURL(f);const im=new Image();im.alt='Preview of '+f.name;im.onload=()=>{const p=document.createElement('p');p.className='note';p.textContent=`${im.naturalWidth} × ${im.naturalHeight} pixels`;pv.appendChild(p)};im.src=url;pv.innerHTML='<h3 class="sh">Preview</h3>';pv.appendChild(im)}
+else if(isText){pv.innerHTML='<h3 class="sh">Text preview</h3><pre id="tp" style="max-height:300px;overflow:auto"></pre>';$('#tp',pv).textContent=td.decode(head).slice(0,3000)}
+if(f.size>300*1024*1024){$('#fh',fo).innerHTML=empty('File is over 300 MB, so hashing is skipped.');return}
+const all=new Uint8Array(await f.arrayBuffer());const hs=await hashes(all);
+$('#fh',fo).innerHTML=hs.map(([a,b])=>hrow(a,b)).join('')+(f.size<=5*1024*1024?'<div class="row"><button class="btn" id="du">Copy as Base64 data URL</button></div>':'');
+const du=$('#du',fo);if(du)du.onclick=e=>copy(`data:${f.type||'application/octet-stream'};base64,`+u8b64(all),e.currentTarget)};
+const dz=$('#dz',el);$('#fi',el).onchange=e=>handle(e.target.files[0]);
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');handle(e.dataTransfer.files[0])};
+el.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.dataset.copy,b)});
+return()=>{if(url)URL.revokeObjectURL(url)}}}
+);
+CODECS.forEach(c=>T.push(codecTool(c)));
+
+/* ---------- navigation ---------- */
+const GROUPS=[DEV,'Encode & decode',CG];
+const nav=$('#nav'),main=$('#main');
+nav.innerHTML=GROUPS.map(g=>`<h3 data-g="${esc(g)}">${esc(g)}</h3>`+T.filter(t=>t.g===g).map(t=>`<button data-id="${t.id}" aria-current="false">${esc(t.n)}</button>`).join('')).join('');
+const btns=[...nav.querySelectorAll('button')];
+nav.onclick=e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.id};
+let clean=null,tok=0,curId=null;
+function open(id){const t=T.find(x=>x.id===id)||T[0];if(t.id===curId)return;curId=t.id;const my=++tok;try{clean&&clean()}catch(_){}clean=null;
+main.innerHTML=`<div class="ph"><p class="g">${esc(t.g)}</p><h2>${esc(t.n)}</h2><p class="d">${esc(t.d)}</p></div>`;const el=document.createElement('div');main.appendChild(el);
+btns.forEach(b=>b.setAttribute('aria-current',b.dataset.id===t.id));const ab=btns.find(b=>b.dataset.id===t.id);ab&&ab.scrollIntoView({block:'nearest',inline:'center'});
+if(main.getBoundingClientRect().top<0)main.scrollIntoView();
+const fail=e=>{el.innerHTML=empty('This tool hit an error here: '+(e&&e.message||e))};
+try{Promise.resolve(t.r(el)).then(c=>{if(typeof c!=='function')return;if(my===tok)clean=c;else c()}).catch(fail)}catch(e){fail(e)}}
+addEventListener('hashchange',()=>open(location.hash.slice(1)));
+open(location.hash.slice(1)||'overview');
+$('#find').oninput=e=>{const q=e.target.value.trim().toLowerCase();btns.forEach(b=>{const t=T.find(x=>x.id===b.dataset.id);b.hidden=!!q&&!(t.n+' '+t.d).toLowerCase().includes(q)});nav.querySelectorAll('h3').forEach(h=>{h.hidden=!btns.some(b=>!b.hidden&&T.find(x=>x.id===b.dataset.id).g===h.dataset.g)})};
+$('#find').onkeydown=e=>{if(e.key==='Enter'){const b=btns.find(x=>!x.hidden);if(b){location.hash=b.dataset.id;e.target.blur()}}};
+}
+</script>
+</body></html>

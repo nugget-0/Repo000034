@@ -1,0 +1,13 @@
+# Nugget Toolbox
+
+An Android app full of device checks, encoders and decoders, made of one web page (`app/src/main/assets/index.html`) inside a WebView.
+
+**Download the latest APK:** https://github.com/nugget-0/repo000034/releases/latest/download/NuggetToolbox.apk
+
+Every push to `main` builds a new APK with GitHub Actions and publishes it as a release. All builds are signed with the same key (`app/nugget.keystore`), so a new APK installs over the old one.
+
+## Tools
+
+- **Device:** overview, screen and refresh rate, battery, network, GPU, storage, sensors with bubble level and GPS, media and voices, feature support, touch test, dead pixel test, keyboard test, performance and CPU benchmark, speaker tones and vibration
+- **Encode & decode:** Base64, Base64URL, URL, HTML entities, hex, binary, Unicode escapes, Morse, ROT13, Caesar, Atbash, A1Z26, reverse
+- **Convert & generate:** hashes (MD5, CRC32, SHA), JWT decoder, number bases, timestamps, colours, JSON, text tools, UUIDs and passwords, file inspector

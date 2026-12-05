@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Toolbox: black case with a handle and a yellow latch, centred in the 72dp safe zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- handle -->
+    <path
+        android:strokeColor="#141414"
+        android:strokeWidth="5"
+        android:fillColor="#00000000"
+        android:pathData="M44,46 L44,38 Q44,35 47,35 L61,35 Q64,35 64,38 L64,46" />
+    <!-- case -->
+    <path
+        android:fillColor="#141414"
+        android:pathData="M32,46 L76,46 Q80,46 80,50 L80,72 Q80,76 76,76 L32,76 Q28,76 28,72 L28,50 Q28,46 32,46 Z" />
+    <!-- lid line -->
+    <path
+        android:fillColor="#FFC61A"
+        android:pathData="M28,57 L80,57 L80,60 L28,60 Z" />
+    <!-- latch -->
+    <path
+        android:fillColor="#FFC61A"
+        android:pathData="M49,54 L59,54 Q61,54 61,56 L61,63 Q61,65 59,65 L49,65 Q47,65 47,63 L47,56 Q47,54 49,54 Z" />
+</vector>
