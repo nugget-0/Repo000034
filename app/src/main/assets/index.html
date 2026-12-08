@@ -20,33 +20,40 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-.top{background:var(--y);color:var(--yk);padding:18px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
-.top h1{font-size:clamp(32px,5vw,46px)}
-.top p{margin:4px 0 0;font-size:14px;font-weight:500}
-.find{width:min(320px,100%);min-height:44px;border:2px solid var(--yk);border-radius:10px;padding:8px 12px;background:#fff7d6;color:#141414;font-size:16px}
+.top{background:var(--y);color:var(--yk);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:42px;height:42px;flex:none}
+.top h1{font-size:clamp(26px,4.2vw,40px)}
+.top p{margin:2px 0 0;font-size:13px;font-weight:600;opacity:.82}
+.find{width:min(320px,100%);min-height:44px;border:2px solid var(--yk);border-radius:999px;padding:8px 16px;background:#fff7d6;color:#141414;font-size:16px;transition:box-shadow .15s}
+.find:focus{outline:none;box-shadow:0 0 0 3px rgba(20,20,20,.25)}
 </style>
-<header class="top"><div><h1>Nugget Toolbox</h1><p id="sum">Reading your device…</p></div><input class="find" id="find" type="search" placeholder="Find a tool…" aria-label="Find a tool" autocomplete="off"></header>
+<header class="top"><div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 15v-3a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round"/><rect x="8" y="15" width="32" height="22" rx="4" fill="#141414"/><rect x="8" y="22" width="32" height="2.6" fill="#ffc61a"/><rect x="20.5" y="19.5" width="7" height="7" rx="2" fill="#ffc61a"/></svg><div><h1>Nugget Toolbox</h1><p id="sum">Reading your device…</p></div></div><input class="find" id="find" type="search" placeholder="Find a tool…" aria-label="Find a tool" autocomplete="off"></header>
 
 <style>
 .wrap{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1240px;margin:0 auto}
 nav{border-right:1px solid var(--line);padding:16px 10px 40px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
-nav h3{font:600 13px Inter,sans-serif;color:var(--mute);margin:16px 10px 6px}
-nav button{display:block;width:100%;text-align:left;min-height:40px;padding:8px 12px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:15px}
+nav h3{font:700 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:18px 12px 8px}
+nav button{position:relative;display:block;width:100%;text-align:left;min-height:42px;padding:9px 14px;border:0;background:none;border-radius:10px;cursor:pointer;font-size:15px;color:var(--ink);transition:background .14s,color .14s}
 nav button:hover{background:var(--card)}
-nav button[aria-current=true]{background:var(--y);color:var(--yk);font-weight:600}
+nav button[aria-current=true]{background:var(--y);color:var(--yk);font-weight:700}
+nav button[aria-current=true]::before{content:"";position:absolute;left:4px;top:50%;transform:translateY(-50%);width:4px;height:18px;border-radius:3px;background:var(--yk)}
 main{padding:clamp(18px,3vw,36px) max(4vw,16px) 64px}
-.ph{margin-bottom:22px}.ph .g{font-size:13px;color:var(--mute);margin:0 0 4px;font-weight:600}.ph h2{font-size:clamp(28px,4vw,40px)}.ph p.d{color:var(--mute);margin:8px 0 0;max-width:65ch}
-@media(max-width:760px){.wrap{grid-template-columns:1fr}nav{position:sticky;top:0;z-index:5;background:var(--bg);border-right:0;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:10px 12px;max-height:none}nav h3{flex:none;margin:0 4px 0 10px;align-self:center}nav h3:first-child{margin-left:0}nav button{flex:none;width:auto;border:1px solid var(--line);border-radius:999px;padding:8px 14px}}
+.ph{margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--line)}.ph .g{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--yk);background:var(--y);padding:3px 10px;border-radius:999px;margin:0 0 10px}.ph h2{font-size:clamp(28px,4vw,40px)}.ph p.d{color:var(--mute);margin:10px 0 0;max-width:65ch}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}nav{position:sticky;top:0;z-index:5;background:var(--bg);border-right:0;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:10px 12px;max-height:none}nav h3{flex:none;margin:0 2px 0 8px;align-self:center}nav h3:first-child{margin-left:0}nav button{flex:none;width:auto;border:1px solid var(--line);border-radius:999px;padding:8px 14px}nav button[aria-current=true]::before{display:none}}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-.kv div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:border-color .14s}
+.kv div:hover{border-color:var(--mute)}
 .kv b{display:block;font-size:13px;color:var(--mute);font-weight:500}
 .kv span{font-family:"JetBrains Mono",monospace;font-size:15px;overflow-wrap:anywhere}
 .big{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:clamp(44px,8vw,80px);line-height:1;overflow-wrap:anywhere}
 .sh{font-size:21px;margin:28px 0 12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
-.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;transition:border-color .14s,background .14s,transform .08s}
 .btn:hover{border-color:var(--ink)}
+.btn:active{transform:translateY(1px)}
 .btn.p{background:var(--y);color:var(--yk);border-color:var(--y)}
+.btn.p:hover{filter:brightness(.96)}
 .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);font-size:15px;resize:vertical}
 .f{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-size:16px}
