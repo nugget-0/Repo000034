@@ -31,6 +31,15 @@ import java.io.OutputStream;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Arrays;
+
 public class MainActivity extends Activity {
     private static final int FILE_REQ = 1;
     private static final int LOC_REQ = 2;
@@ -39,6 +48,8 @@ public class MainActivity extends Activity {
     private static final String MC_PKG = "com.mojang.minecraftpe";
     // Served from a real https origin so crypto, sensors and clipboard count as a secure context.
     private static final String START = "https://appassets.androidplatform.net/assets/index.html";
+    // The page auto-updates from here on each launch; new tools arrive without reinstalling.
+    private static final String UPDATE_URL = "https://raw.githubusercontent.com/nugget-0/repo000034/main/app/src/main/assets/index.html";
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -53,7 +64,7 @@ public class MainActivity extends Activity {
         setContentView(web);
 
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
-                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/assets/", new UpdatablePathHandler(this))
                 .build();
 
         WebSettings s = web.getSettings();
@@ -131,6 +142,64 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START);
+
+        checkUpdate();
+    }
+
+    // Serves the auto-updated page from internal storage if present, else the one bundled in the APK.
+    private static class UpdatablePathHandler implements WebViewAssetLoader.PathHandler {
+        private final WebViewAssetLoader.AssetsPathHandler assets;
+        private final File cache;
+
+        UpdatablePathHandler(Context c) {
+            assets = new WebViewAssetLoader.AssetsPathHandler(c);
+            cache = new File(c.getFilesDir(), "index.html");
+        }
+
+        @Override
+        public WebResourceResponse handle(String path) {
+            if ("index.html".equals(path) && cache.exists()) {
+                try {
+                    return new WebResourceResponse("text/html", "utf-8", new FileInputStream(cache));
+                } catch (Exception ignored) {}
+            }
+            return assets.handle(path);
+        }
+    }
+
+    // Fetches the newest page in the background; it is shown on the next launch.
+    private void checkUpdate() {
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(UPDATE_URL).openConnection();
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(20000);
+                if (c.getResponseCode() == 200) {
+                    byte[] data = readAll(c.getInputStream());
+                    if (data.length > 1000) {
+                        File cache = new File(getFilesDir(), "index.html");
+                        byte[] old = cache.exists() ? readAll(new FileInputStream(cache)) : null;
+                        if (old == null || !Arrays.equals(old, data)) {
+                            File tmp = new File(getFilesDir(), "index.tmp");
+                            FileOutputStream fo = new FileOutputStream(tmp);
+                            fo.write(data);
+                            fo.close();
+                            tmp.renameTo(cache);
+                        }
+                    }
+                }
+                c.disconnect();
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    private static byte[] readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
+        in.close();
+        return bos.toByteArray();
     }
 
     private void grantMedia() {
