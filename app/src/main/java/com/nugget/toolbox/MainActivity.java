@@ -20,12 +20,23 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import android.content.ActivityNotFoundException;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+
 import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends Activity {
     private static final int FILE_REQ = 1;
     private static final int LOC_REQ = 2;
     private static final int MEDIA_REQ = 3;
+    private static final int MC_REQ = 4;
+    private static final String MC_PKG = "com.mojang.minecraftpe";
     // Served from a real https origin so crypto, sensors and clipboard count as a secure context.
     private static final String START = "https://appassets.androidplatform.net/assets/index.html";
 
@@ -142,8 +153,80 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------- Import to Minecraft ----------
+    private void mcResult(boolean ok, String msg) {
+        final String js = "window.mcResult&&window.mcResult(" + ok + "," + org.json.JSONObject.quote(msg) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }
+
+    private String displayName(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) { String n = c.getString(0); if (n != null) return n; }
+        } catch (Exception ignored) {}
+        String last = uri.getLastPathSegment();
+        return last == null ? "pack.mcaddon" : last.substring(last.lastIndexOf('/') + 1);
+    }
+
+    private void importToMinecraft(Uri src) {
+        new Thread(() -> {
+            try {
+                String name = displayName(src).replaceAll("[^A-Za-z0-9._ -]", "_");
+                String low = name.toLowerCase();
+                if (!(low.endsWith(".mcaddon") || low.endsWith(".mcpack") || low.endsWith(".mcworld") || low.endsWith(".mctemplate"))) {
+                    mcResult(false, "That isn't a Minecraft file. Pick a .mcaddon, .mcpack, .mcworld or .mctemplate.");
+                    return;
+                }
+                File dir = new File(getCacheDir(), "mc");
+                dir.mkdirs();
+                File[] old = dir.listFiles();
+                if (old != null) for (File f : old) f.delete();
+                File out = new File(dir, name);
+                try (InputStream in = getContentResolver().openInputStream(src); OutputStream os = new FileOutputStream(out)) {
+                    byte[] buf = new byte[64 * 1024]; int n;
+                    while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                }
+                Uri shared = FileProvider.getUriForFile(this, getPackageName() + ".files", out);
+                runOnUiThread(() -> launchMinecraft(shared, name));
+            } catch (Exception e) {
+                mcResult(false, "Couldn't read that file: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    private void launchMinecraft(Uri uri, String name) {
+        try { getPackageManager().getPackageInfo(MC_PKG, 0); }
+        catch (Exception e) { mcResult(false, "Minecraft isn't installed on this device."); return; }
+
+        Intent[] tries = new Intent[3];
+        tries[0] = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/octet-stream").setPackage(MC_PKG);
+        tries[1] = new Intent(Intent.ACTION_VIEW).setData(uri).setPackage(MC_PKG);
+        Intent launch = getPackageManager().getLaunchIntentForPackage(MC_PKG);
+        if (launch != null) {
+            launch.setAction(Intent.ACTION_VIEW);
+            launch.removeCategory(Intent.CATEGORY_LAUNCHER);
+            launch.setDataAndType(uri, "application/octet-stream");
+            tries[2] = launch;
+        }
+        for (Intent i : tries) {
+            if (i == null) continue;
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            grantUriPermission(MC_PKG, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {
+                startActivity(i);
+                mcResult(true, "Sent " + name + " to Minecraft. Look for \"Import started\" at the top of the game.");
+                return;
+            } catch (ActivityNotFoundException | SecurityException ignored) {}
+        }
+        mcResult(false, "Minecraft wouldn't accept the file.");
+    }
+
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
+        if (code == MC_REQ) {
+            if (result == RESULT_OK && data != null && data.getData() != null) importToMinecraft(data.getData());
+            else mcResult(false, "No file picked.");
+            return;
+        }
         if (code == FILE_REQ && fileCallback != null) {
             Uri[] picked = null;
             if (result == RESULT_OK && data != null && data.getData() != null) picked = new Uri[]{data.getData()};
@@ -182,6 +265,17 @@ public class MainActivity extends Activity {
         public void copy(String text) {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Nugget Toolbox", text));
+        }
+
+        @JavascriptInterface
+        public void pickForMinecraft() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try { startActivityForResult(i, MC_REQ); }
+                catch (Exception e) { mcResult(false, "Couldn't open the file picker."); }
+            });
         }
     }
 }

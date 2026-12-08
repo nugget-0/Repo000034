@@ -428,12 +428,19 @@ const du=$('#du',fo);if(du)du.onclick=e=>copy(`data:${f.type||'application/octet
 const dz=$('#dz',el);$('#fi',el).onchange=e=>handle(e.target.files[0]);
 dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');handle(e.dataTransfer.files[0])};
 el.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.dataset.copy,b)});
-return()=>{if(url)URL.revokeObjectURL(url)}}}
+return()=>{if(url)URL.revokeObjectURL(url)}}},
+
+{id:'minecraft',g:'Minecraft',n:'Import to Minecraft',d:'Send a .mcaddon, .mcpack, .mcworld or .mctemplate straight to Minecraft, for when tapping the file in a file manager says no app can open it.',r(el){
+el.innerHTML='<div class="row"><button class="btn p" id="mcp">Choose a file to import</button></div><p class="note" id="mcs">Minecraft opens and shows “Import started…”, then “Successfully imported”. Then turn the pack on in your world’s settings.</p>';
+const st=$('#mcs',el),b=$('#mcp',el);
+window.mcResult=(ok,msg)=>{st.textContent=msg;st.className='note'+(ok?'':' err');b.disabled=false};
+b.onclick=()=>{if(!window.NuggetApp||!NuggetApp.pickForMinecraft){st.textContent='This only works inside the Nugget Toolbox app.';st.className='note err';return}b.disabled=true;st.textContent='Pick the file…';st.className='note';NuggetApp.pickForMinecraft()};
+return()=>{window.mcResult=null}}}
 );
 CODECS.forEach(c=>T.push(codecTool(c)));
 
 /* ---------- navigation ---------- */
-const GROUPS=[DEV,'Encode & decode',CG];
+const GROUPS=[DEV,'Encode & decode',CG,'Minecraft'];
 const nav=$('#nav'),main=$('#main');
 nav.innerHTML=GROUPS.map(g=>`<h3 data-g="${esc(g)}">${esc(g)}</h3>`+T.filter(t=>t.g===g).map(t=>`<button data-id="${t.id}" aria-current="false">${esc(t.n)}</button>`).join('')).join('');
 const btns=[...nav.querySelectorAll('button')];
