@@ -11,3 +11,4 @@ Every push to `main` builds a new APK with GitHub Actions and publishes it as a 
 - **Device:** overview, screen and refresh rate, battery, network, GPU, storage, sensors with bubble level and GPS, media and voices, feature support, touch test, dead pixel test, keyboard test, performance and CPU benchmark, speaker tones and vibration
 - **Encode & decode:** Base64, Base64URL, URL, HTML entities, hex, binary, Unicode escapes, Morse, ROT13, Caesar, Atbash, A1Z26, reverse
 - **Convert & generate:** hashes (MD5, CRC32, SHA), JWT decoder, number bases, timestamps, colours, JSON, text tools, UUIDs and passwords, file inspector
+- **Floating tools:** a bubble that floats over any app (needs "Display over other apps") and opens a small resizable window with a calculator, notes, stopwatch and countdown, unit converter, on-screen ruler, crosshair overlay and quick decoders. Its page is `app/src/main/assets/overlay.html` and auto-updates like the main page.

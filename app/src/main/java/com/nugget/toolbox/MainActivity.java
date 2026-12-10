@@ -8,7 +8,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -49,7 +51,10 @@ public class MainActivity extends Activity {
     // Served from a real https origin so crypto, sensors and clipboard count as a secure context.
     private static final String START = "https://appassets.androidplatform.net/assets/index.html";
     // The page auto-updates from here on each launch; new tools arrive without reinstalling.
-    private static final String UPDATE_URL = "https://raw.githubusercontent.com/nugget-0/repo000034/main/app/src/main/assets/index.html";
+    private static final String UPDATE_BASE = "https://raw.githubusercontent.com/nugget-0/repo000034/main/app/src/main/assets/";
+    // Pages that auto-update; the floating tools window (overlay.html) updates the same way.
+    static final String[] PAGES = {"index.html", "overlay.html"};
+    private boolean pendingOverlay = false;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -147,21 +152,24 @@ public class MainActivity extends Activity {
     }
 
     // Serves the auto-updated page from internal storage if present, else the one bundled in the APK.
-    private static class UpdatablePathHandler implements WebViewAssetLoader.PathHandler {
+    static class UpdatablePathHandler implements WebViewAssetLoader.PathHandler {
         private final WebViewAssetLoader.AssetsPathHandler assets;
-        private final File cache;
+        private final File dir;
 
         UpdatablePathHandler(Context c) {
             assets = new WebViewAssetLoader.AssetsPathHandler(c);
-            cache = new File(c.getFilesDir(), "index.html");
+            dir = c.getFilesDir();
         }
 
         @Override
         public WebResourceResponse handle(String path) {
-            if ("index.html".equals(path) && cache.exists()) {
-                try {
-                    return new WebResourceResponse("text/html", "utf-8", new FileInputStream(cache));
-                } catch (Exception ignored) {}
+            if (Arrays.asList(PAGES).contains(path)) {
+                File cache = new File(dir, path);
+                if (cache.exists()) {
+                    try {
+                        return new WebResourceResponse("text/html", "utf-8", new FileInputStream(cache));
+                    } catch (Exception ignored) {}
+                }
             }
             return assets.handle(path);
         }
@@ -170,17 +178,22 @@ public class MainActivity extends Activity {
     // Fetches the newest page in the background; it is shown on the next launch.
     private void checkUpdate() {
         new Thread(() -> {
+            for (String page : PAGES) fetchPage(page);
+        }).start();
+    }
+
+    private void fetchPage(String page) {
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(UPDATE_URL).openConnection();
+                HttpURLConnection c = (HttpURLConnection) new URL(UPDATE_BASE + page).openConnection();
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(20000);
                 if (c.getResponseCode() == 200) {
                     byte[] data = readAll(c.getInputStream());
                     if (data.length > 1000) {
-                        File cache = new File(getFilesDir(), "index.html");
+                        File cache = new File(getFilesDir(), page);
                         byte[] old = cache.exists() ? readAll(new FileInputStream(cache)) : null;
                         if (old == null || !Arrays.equals(old, data)) {
-                            File tmp = new File(getFilesDir(), "index.tmp");
+                            File tmp = new File(getFilesDir(), page + ".tmp");
                             FileOutputStream fo = new FileOutputStream(tmp);
                             fo.write(data);
                             fo.close();
@@ -190,7 +203,6 @@ public class MainActivity extends Activity {
                 }
                 c.disconnect();
             } catch (Exception ignored) {}
-        }).start();
     }
 
     private static byte[] readAll(InputStream in) throws Exception {
@@ -327,6 +339,28 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (pendingOverlay) {
+            pendingOverlay = false;
+            if (Settings.canDrawOverlays(this)) startOverlayNow();
+            else overlayResult(false, "Floating tools need \"Display over other apps\". Turn it on for Nugget Toolbox, then tap Start again.");
+        }
+    }
+
+    // ---------- Floating tools ----------
+    private void overlayResult(boolean on, String msg) {
+        final String js = "window.ovResult&&window.ovResult(" + on + "," + org.json.JSONObject.quote(msg) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }
+
+    private void startOverlayNow() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 9);
+        try {
+            startForegroundService(new Intent(this, OverlayService.class));
+            overlayResult(true, "The bubble is on. Switch to any app and tap it.");
+        } catch (Exception e) {
+            overlayResult(false, "Couldn't start floating tools: " + e.getMessage());
+        }
     }
 
     private class Bridge {
@@ -334,6 +368,30 @@ public class MainActivity extends Activity {
         public void copy(String text) {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Nugget Toolbox", text));
+        }
+
+        @JavascriptInterface
+        public boolean overlayRunning() { return OverlayService.running; }
+
+        @JavascriptInterface
+        public void startOverlay() {
+            runOnUiThread(() -> {
+                if (Settings.canDrawOverlays(MainActivity.this)) { startOverlayNow(); return; }
+                pendingOverlay = true;
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopOverlay() {
+            runOnUiThread(() -> {
+                stopService(new Intent(MainActivity.this, OverlayService.class));
+                overlayResult(false, "Floating tools are off.");
+            });
         }
 
         @JavascriptInterface

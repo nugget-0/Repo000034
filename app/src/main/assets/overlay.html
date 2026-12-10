@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Nugget floating tools</title>
+<style>
+/* Floating tools window: small, dark, nugget yellow. Lives inside a resizable overlay panel. */
+:root{--bg:#141414;--card:#1f1f1f;--ink:#f2f0ea;--mute:#9d9a92;--line:#333;--y:#ffc61a;--ok:#5fd38a;--bad:#ff7a70;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif;overflow:hidden;user-select:none}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:flex;flex-direction:column;height:100%}
+.tabs{display:flex;gap:4px;padding:6px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);flex:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;border-radius:999px;padding:6px 11px;background:var(--card);font-weight:600;font-size:13px}
+.tabs button[aria-current=true]{background:var(--y);color:#141414}
+.view{flex:1;overflow:auto;padding:8px 10px 30px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 10px;font-weight:600}
+.btn.p{background:var(--y);color:#141414;border-color:var(--y)}
+.btn[aria-pressed=true]{background:var(--y);color:#141414;border-color:var(--y)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.f{background:#0c0c0c;border:1px solid var(--line);border-radius:10px;padding:7px 9px;width:100%}
+.lab{color:var(--mute);font-size:12px;margin:8px 0 3px}
+.mono{font-family:ui-monospace,"JetBrains Mono",monospace}
+input[type=range]{width:100%;accent-color:var(--y)}
+textarea.f{resize:none;user-select:text}
+.f{user-select:text}
+/* calculator */
+.disp{background:#0c0c0c;border-radius:12px;padding:6px 10px;text-align:right;margin-bottom:6px}
+.expr{color:var(--mute);min-height:20px;word-break:break-all;font-size:15px}
+.res{font-size:30px;font-weight:700;word-break:break-all;line-height:1.15}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.keys button{border:0;border-radius:10px;padding:0;height:42px;background:var(--card);font-size:18px;font-weight:600}
+.keys .op{color:var(--y)}.keys .eq{background:var(--y);color:#141414}.keys .fn{font-size:14px;color:var(--mute)}
+.hist{margin-top:8px;font-size:13px;color:var(--mute)}
+.hist div{padding:3px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.hist b{color:var(--ink)}
+/* timer */
+.big{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
+.laps{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+/* ruler */
+.ruler{position:relative;height:90px;background:var(--y);border-radius:4px 4px 10px 10px;overflow:hidden;margin-top:4px}
+.ruler canvas{position:absolute;inset:0}
+.note{color:var(--mute);font-size:12px}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw[aria-pressed=true]{border-color:#fff}
+.prev{height:110px;background:repeating-conic-gradient(#2a2a2a 0 25%,#1d1d1d 0 50%) 0 0/22px 22px;border-radius:12px;display:grid;place-items:center}
+.toast{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);background:var(--y);color:#141414;padding:5px 12px;border-radius:999px;font-weight:600;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style></head><body>
+<div class="app"><nav class="tabs" id="tabs"></nav><div class="view" id="view"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const N=window.NuggetOverlay||null;
+const store={get(k,d){try{const v=localStorage.getItem('ov_'+k);return v==null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('ov_'+k,JSON.stringify(v))}catch(_){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1200)}
+function copy(t){if(N)N.copy(String(t));else navigator.clipboard?.writeText(String(t));toast('Copied')}
+function fmt(n){if(!isFinite(n))return n>0?'∞':n<0?'−∞':'Error';const a=Math.abs(n);if(a!==0&&(a>=1e15||a<1e-9))return n.toExponential(8).replace(/\.?0+e/,'e');return String(+n.toPrecision(12))}
+
+/* ---------- safe maths parser (no eval) ---------- */
+function calc(src){
+  const s=src.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\s+/g,'');
+  let i=0;const peek=()=>s[i];
+  const F={sqrt:Math.sqrt,sin:x=>Math.sin(deg?x*Math.PI/180:x),cos:x=>Math.cos(deg?x*Math.PI/180:x),tan:x=>Math.tan(deg?x*Math.PI/180:x),log:Math.log10,ln:Math.log,abs:Math.abs};
+  function num(){const m=/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0])}
+  function atom(){
+    if(peek()==='('){i++;const v=add();if(peek()===')')i++;return v}
+    const w=/^[a-z]+/.exec(s.slice(i));
+    if(w){const n=w[0];i+=n.length;if(n==='pi')return Math.PI;if(n==='e')return Math.E;if(n==='ans')return ans;if(F[n]){return F[n](unary())}throw 0}
+    return num()}
+  function post(){let v=atom();while(true){if(peek()==='%'){i++;v/=100}else if(peek()==='!'){i++;let r=1;for(let k=2;k<=v;k++)r*=k;v=r}else if(peek()==='('||/[a-z\d.]/.test(peek()||'')&&/[\d)a-z.]/.test(s[i-1])){v*=atom()}else break}return v}
+  function pow(){const b=post();if(peek()==='^'){i++;return Math.pow(b,unary())}return b}
+  function unary(){if(peek()==='-'){i++;return -unary()}if(peek()==='+'){i++;return unary()}return pow()}
+  function mul(){let v=unary();while(peek()==='*'||peek()==='/'){const o=s[i++];const r=unary();v=o==='*'?v*r:v/r}return v}
+  function add(){let v=mul();while(peek()==='+'||peek()==='-'){const o=s[i++];const r=mul();v=o==='+'?v+r:v-r}return v}
+  if(!s)throw 0;const v=add();if(i<s.length)throw 0;return v}
+let ans=store.get('ans',0),deg=store.get('deg',true);
+
+const TOOLS=[
+{id:'calc',n:'Calc',r(el){
+  let ex='',hist=store.get('hist',[]),sci=store.get('sci',false);
+  const basic=[['C','fn'],['⌫','fn'],['(','fn'],[')','fn'],['÷','op'],['7'],['8'],['9'],['%','fn'],['×','op'],['4'],['5'],['6'],['ans','fn'],['−','op'],['1'],['2'],['3'],['^','fn'],['+','op'],['±','fn'],['0'],['.'],['sci','fn'],['=','eq']];
+  const sciK=[['sin(','fn'],['cos(','fn'],['tan(','fn'],['√(','fn'],['x²','fn'],['ln(','fn'],['log(','fn'],['π','fn'],['e','fn'],['deg','fn']];
+  el.innerHTML='<div class="disp" id="dp" title="Tap to copy"><div class="expr mono" id="ex"></div><div class="res mono" id="rs">0</div></div><div class="keys" id="sk"></div><div class="keys" id="kk"></div><div class="hist" id="hs"></div>';
+  const exE=$('#ex',el),rsE=$('#rs',el);
+  function draw(){
+    $('#sk',el).style.display=sci?'grid':'none';$('#sk',el).style.marginBottom='5px';
+    $('#sk',el).innerHTML=sciK.map(([k,c])=>`<button class="${c}" data-k="${k}">${k==='deg'?(deg?'DEG':'RAD'):esc(k.replace('(',''))}</button>`).join('');
+    exE.textContent=ex;let p='';try{if(ex)p=fmt(calc(ex))}catch(_){}rsE.textContent=p||(ex?'…':fmt(ans));
+    $('#hs',el).innerHTML=hist.map(h=>`<div data-v="${esc(h[1])}"><span class="mono">${esc(h[0])}</span><b class="mono">${esc(h[1])}</b></div>`).join('')}
+  $('#kk',el).innerHTML=basic.map(([k,c])=>`<button class="${c||''}" data-k="${k}">${k==='sci'?(sci?'basic':'sci'):k}</button>`).join('');
+  function press(k){
+    if(k==='C')ex='';else if(k==='⌫')ex=ex.replace(/(sin\(|cos\(|tan\(|√\(|ln\(|log\(|ans|.)$/,'');
+    else if(k==='='){try{const v=calc(ex);const r=fmt(v);hist.unshift([ex,r]);hist=hist.slice(0,8);store.set('hist',hist);ans=v;store.set('ans',v);ex=r==='Error'?'':r}catch(_){rsE.textContent='Error';return}}
+    else if(k==='±')ex=ex.startsWith('-(')&&ex.endsWith(')')?ex.slice(2,-1):ex?'-('+ex+')':'-';
+    else if(k==='x²')ex+='^2';
+    else if(k==='sci'){sci=!sci;store.set('sci',sci);$('[data-k=sci]',el).textContent=sci?'basic':'sci'}
+    else if(k==='deg'){deg=!deg;store.set('deg',deg)}
+    else if(k==='√(')ex+='√(';else ex+=k;
+    draw()}
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){press(b.dataset.k);navigator.vibrate&&navigator.vibrate(8)}const h=e.target.closest('[data-v]');if(h){ex+=h.dataset.v;draw()}});
+  $('#dp',el).onclick=()=>copy(rsE.textContent);
+  draw()}},
+
+{id:'notes',n:'Notes',r(el){
+  let slot=store.get('slot',0);
+  el.innerHTML='<div class="row" style="margin-top:0" id="sl"></div><textarea class="f" id="nt" style="height:calc(100vh - 150px);min-height:120px" placeholder="Type here. Saves by itself."></textarea><div class="row"><button class="btn p" id="nc">Copy</button><button class="btn" id="nx">Clear</button><span class="note" id="ns"></span></div>';
+  const t=$('#nt',el);
+  function load(){t.value=store.get('note'+slot,'');$('#sl',el).innerHTML=[0,1,2,3].map(i=>`<button class="btn" data-s="${i}" aria-pressed="${i===slot}">Note ${i+1}</button>`).join('')}
+  $('#sl',el).onclick=e=>{const b=e.target.closest('[data-s]');if(b){slot=+b.dataset.s;store.set('slot',slot);load()}};
+  t.oninput=()=>{store.set('note'+slot,t.value);$('#ns',el).textContent='Saved'};
+  $('#nc',el).onclick=()=>copy(t.value);
+  $('#nx',el).onclick=()=>{if(!t.value||confirmClear())return};
+  function confirmClear(){const b=$('#nx',el);if(b.dataset.sure){t.value='';store.set('note'+slot,'');b.textContent='Clear';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Tap again';setTimeout(()=>{b.textContent='Clear';delete b.dataset.sure},2000)}}
+  load()}},
+
+{id:'timer',n:'Timer',r(el){
+  el.innerHTML=`<div class="row" style="margin-top:0"><button class="btn" data-m="sw">Stopwatch</button><button class="btn" data-m="cd">Countdown</button></div><div id="tb"></div>`;
+  const tb=$('#tb',el);
+  const pad=(n,l=2)=>String(Math.floor(n)).padStart(l,'0');
+  const show=ms=>{ms=Math.max(0,ms);const h=ms/3600000|0,m=ms/60000%60|0,s=ms/1000%60|0,c=ms/10%100|0;return (h?h+':':'')+pad(m)+':'+pad(s)+'.'+pad(c)};
+  let mode=store.get('tmode','sw'),raf;
+  function mount(){cancelAnimationFrame(raf);el.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+    if(mode==='sw'){
+      tb.innerHTML='<div class="big mono" id="sd">00:00.00</div><div class="row" style="justify-content:center"><button class="btn p" id="ss">Start</button><button class="btn" id="sl">Lap</button><button class="btn" id="sr">Reset</button></div><div class="laps mono" id="lp"></div>';
+      const tick=()=>{const S=TM.sw;$('#sd',tb).textContent=show(S.acc+(S.run?Date.now()-S.t0:0));$('#ss',tb).textContent=S.run?'Pause':'Start';$('#lp',tb).innerHTML=S.laps.map((l,i)=>`<div>Lap ${S.laps.length-i} · ${show(l)}</div>`).join('');raf=requestAnimationFrame(tick)};
+      $('#ss',tb).onclick=()=>{const S=TM.sw;if(S.run){S.acc+=Date.now()-S.t0;S.run=false}else{S.t0=Date.now();S.run=true}};
+      $('#sl',tb).onclick=()=>{const S=TM.sw;S.laps.unshift(S.acc+(S.run?Date.now()-S.t0:0))};
+      $('#sr',tb).onclick=()=>{TM.sw={run:false,acc:0,t0:0,laps:[]}};
+      tick();
+    }else{
+      tb.innerHTML=`<div class="big mono" id="cdd">00:00.00</div><div class="row" style="justify-content:center"><input class="f" type="number" id="cm" min="0" placeholder="min" style="width:70px"><input class="f" type="number" id="cs" min="0" max="59" placeholder="sec" style="width:70px"></div><div class="row" style="justify-content:center">${[30,60,180,300,600].map(s=>`<button class="btn" data-q="${s}">${s<60?s+'s':s/60+'m'}</button>`).join('')}</div><div class="row" style="justify-content:center"><button class="btn p" id="cg">Start</button><button class="btn" id="cr">Reset</button></div><p class="note" style="text-align:center">When it ends the phone buzzes and this window pops open.</p>`;
+      const tick=()=>{const C=TM.cd;const left=C.run?C.end-Date.now():C.left;$('#cdd',tb).textContent=show(left);$('#cg',tb).textContent=C.run?'Pause':'Start';raf=requestAnimationFrame(tick)};
+      tb.onclick=e=>{const q=e.target.closest('[data-q]');if(q){setCD(+q.dataset.q*1000)}};
+      $('#cg',tb).onclick=()=>{const C=TM.cd;if(C.run){C.left=C.end-Date.now();C.run=false;clearTimeout(C.h)}else{if(!C.left){const ms=((+$('#cm',tb).value||0)*60+(+$('#cs',tb).value||0))*1000;if(!ms)return toast('Set a time');C.left=ms}startCD()}};
+      $('#cr',tb).onclick=()=>{clearTimeout(TM.cd.h);TM.cd={run:false,left:0}};
+      tick()}}
+  function setCD(ms){clearTimeout(TM.cd.h);TM.cd={run:false,left:ms};startCD()}
+  el.onclick=e=>{const b=e.target.closest('[data-m]');if(b){mode=b.dataset.m;store.set('tmode',mode);mount()}};
+  mount();return()=>cancelAnimationFrame(raf)}},
+
+{id:'conv',n:'Convert',r(el){
+  const U={
+    Length:{m:1,km:1000,cm:.01,mm:.001,mi:1609.344,yd:.9144,ft:.3048,in:.0254},
+    Weight:{kg:1,g:.001,mg:1e-6,t:1000,lb:.45359237,oz:.028349523},
+    Temperature:{'°C':0,'°F':0,K:0},
+    Speed:{'km/h':1/3.6,'m/s':1,mph:.44704,knot:.514444},
+    Data:{B:1,KB:1e3,MB:1e6,GB:1e9,TB:1e12,KiB:1024,MiB:1048576,GiB:1073741824},
+    Time:{s:1,ms:.001,min:60,h:3600,day:86400,week:604800,year:31557600},
+    Area:{'m²':1,'km²':1e6,'cm²':1e-4,ha:1e4,acre:4046.8564,'ft²':.09290304},
+    Volume:{L:1,mL:.001,'m³':1000,gal:3.785411784,'fl oz':.0295735,cup:.2365882}};
+  const st=store.get('conv',{c:'Length',a:'m',b:'ft',v:'1'});
+  el.innerHTML='<select class="f" id="cc"></select><div class="lab">From</div><div class="row" style="margin:0;flex-wrap:nowrap"><input class="f mono" id="cv" inputmode="decimal" style="flex:1"><select class="f" id="ca" style="width:96px"></select></div><div class="row" style="justify-content:center"><button class="btn" id="cx">⇅ Swap</button></div><div class="lab">To</div><div class="row" style="margin:0;flex-wrap:nowrap"><input class="f mono" id="co" readonly style="flex:1"><select class="f" id="cb" style="width:96px"></select></div><div class="row"><button class="btn p" id="ccp">Copy result</button></div>';
+  const cc=$('#cc',el),ca=$('#ca',el),cb=$('#cb',el),cv=$('#cv',el),co=$('#co',el);
+  cc.innerHTML=Object.keys(U).map(k=>`<option>${k}</option>`).join('');
+  function units(){const k=Object.keys(U[st.c]);[ca,cb].forEach((s,i)=>{s.innerHTML=k.map(u=>`<option>${esc(u)}</option>`).join('')});if(!k.includes(st.a))st.a=k[0];if(!k.includes(st.b))st.b=k[1];ca.value=st.a;cb.value=st.b}
+  function toC(v,u){return u==='°F'?(v-32)*5/9:u==='K'?v-273.15:v}function fromC(v,u){return u==='°F'?v*9/5+32:u==='K'?v+273.15:v}
+  function run(){st.v=cv.value;store.set('conv',st);let v;try{v=calc(cv.value)}catch(_){co.value='';return}
+    const r=st.c==='Temperature'?fromC(toC(v,st.a),st.b):v*U[st.c][st.a]/U[st.c][st.b];co.value=fmt(r)}
+  cc.value=st.c;units();cv.value=st.v;run();
+  cc.onchange=()=>{st.c=cc.value;units();run()};ca.onchange=()=>{st.a=ca.value;run()};cb.onchange=()=>{st.b=cb.value;run()};cv.oninput=run;
+  $('#cx',el).onclick=()=>{[st.a,st.b]=[st.b,st.a];ca.value=st.a;cb.value=st.b;run()};
+  $('#ccp',el).onclick=()=>copy(co.value)}},
+
+{id:'ruler',n:'Ruler',r(el){
+  let cal=store.get('cal',1);
+  el.innerHTML='<div class="ruler"><canvas id="rc"></canvas></div><p class="note">Line the thing up with the left edge of the window. Stretch the window with the ◢ corner to measure longer things.</p><div class="lab">Calibrate (check against a real ruler or a bank card, 85.6 mm wide)</div><input type="range" id="rk" min="85" max="115" step=".5"><div class="row"><span class="note" id="rkv"></span><button class="btn" id="rr">Reset</button></div>';
+  const cv=$('#rc',el),rk=$('#rk',el);
+  function draw(){const w=cv.parentNode.clientWidth,h=cv.parentNode.clientHeight,d=devicePixelRatio;cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';
+    const x=cv.getContext('2d');x.scale(d,d);x.fillStyle='#141414';x.font='600 11px system-ui';
+    const dpi=(N&&N.xdpi?N.xdpi():160*d);const mm=dpi/25.4/d*cal;
+    for(let i=0;i*mm<=w;i++){const X=Math.round(i*mm)+.5,L=i%10===0?28:i%5===0?18:10;x.fillRect(X,0,1,L);if(i%10===0&&i)x.fillText(i/10,X+3,38)}
+    x.fillText('cm',4,38);
+    const inch=mm*25.4;for(let i=0;i*inch/8<=w;i++){const X=Math.round(i*inch/8)+.5,L=i%8===0?26:i%4===0?17:i%2===0?11:7;x.fillRect(X,h-L,1,L);if(i%8===0&&i)x.fillText(i/8,X+3,h-28)}
+    x.fillText('in',4,h-28);
+    $('#rkv',el).textContent='Scale '+Math.round(cal*100)+'%'}
+  rk.value=cal*100;rk.oninput=()=>{cal=rk.value/100;store.set('cal',cal);draw()};
+  $('#rr',el).onclick=()=>{cal=1;rk.value=100;store.set('cal',1);draw()};
+  const ro=new ResizeObserver(draw);ro.observe(cv.parentNode);return()=>ro.disconnect()}},
+
+{id:'cross',n:'Crosshair',r(el){
+  const C=store.get('xh',{on:false,style:'cross',color:'#00ff66',size:14,thick:2,gap:4,outline:true,ox:0,oy:0});
+  const cols=['#00ff66','#ff2d55','#00e5ff','#ffc61a','#ffffff','#ff00ff'];
+  const sl=(k,l,min,max,st=1)=>`<div class="lab">${l} <b id="v_${k}"></b></div><input type="range" data-k="${k}" min="${min}" max="${max}" step="${st}">`;
+  el.innerHTML=`<div class="row" style="margin-top:0"><button class="btn p" id="xo"></button><button class="btn" id="xc">Centre</button></div><div class="prev"><canvas id="xp" width="110" height="110"></canvas></div>
+  <div class="row">${['cross','dot','crossdot','circle','t'].map(s=>`<button class="btn" data-st="${s}">${{cross:'Cross',dot:'Dot',crossdot:'Cross + dot',circle:'Circle',t:'T'}[s]}</button>`).join('')}</div>
+  <div class="row">${cols.map(c=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<label class="btn" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="xol"> Outline</label></div>
+  ${sl('size','Size',2,40)}${sl('thick','Thickness',1,8)}${sl('gap','Gap',0,20)}${sl('ox','Move left / right',-200,200)}${sl('oy','Move up / down',-300,300)}
+  <p class="note">It sits on top of everything and your taps go straight through it. Use the move sliders if your game's centre is a little off.</p>`;
+  const pv=$('#xp',el);
+  function prev(){const x=pv.getContext('2d');x.clearRect(0,0,110,110);const cx=55,cy=55,s=C.size*1.5,t=C.thick*1.5,g=C.gap*1.5;
+    const mark=(col,w)=>{x.strokeStyle=x.fillStyle=col;x.lineWidth=w;const L=['cross','crossdot','t'].includes(C.style);x.beginPath();
+      if(L){if(C.style!=='t'){x.moveTo(cx,cy-g);x.lineTo(cx,cy-s)}x.moveTo(cx,cy+g);x.lineTo(cx,cy+s);x.moveTo(cx-g,cy);x.lineTo(cx-s,cy);x.moveTo(cx+g,cy);x.lineTo(cx+s,cy);x.stroke()}
+      if(C.style==='circle'){x.beginPath();x.arc(cx,cy,s,0,7);x.stroke()}
+      if(['dot','crossdot','circle'].includes(C.style)){x.beginPath();x.arc(cx,cy,(C.style==='dot'?Math.max(t,s/4):t)+(w-t)/2,0,7);x.fill()}};
+    if(C.outline)mark('rgba(0,0,0,.8)',t+3);mark(C.color,t)}
+  function sync(push=true){store.set('xh',C);$('#xo',el).textContent=C.on?'Turn off':'Turn on';
+    el.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===C.style));
+    el.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===C.color));
+    el.querySelectorAll('input[data-k]').forEach(i=>{i.value=C[i.dataset.k];$('#v_'+i.dataset.k,el).textContent=C[i.dataset.k]});
+    $('#xol',el).checked=C.outline;prev();if(push&&N)N.crosshair(C.on?JSON.stringify(C):'')}
+  el.addEventListener('click',e=>{const s=e.target.closest('[data-st]'),c=e.target.closest('[data-c]');if(s){C.style=s.dataset.st;sync()}if(c){C.color=c.dataset.c;sync()}});
+  el.addEventListener('input',e=>{const k=e.target.dataset.k;if(k){C[k]=+e.target.value;sync()}});
+  $('#xol',el).onchange=e=>{C.outline=e.target.checked;sync()};
+  $('#xo',el).onclick=()=>{C.on=!C.on;sync()};
+  $('#xc',el).onclick=()=>{C.ox=0;C.oy=0;sync()};
+  sync(false)}},
+
+{id:'text',n:'Decode',r(el){
+  const M={a:'.-',b:'-...',c:'-.-.',d:'-..',e:'.',f:'..-.',g:'--.',h:'....',i:'..',j:'.---',k:'-.-',l:'.-..',m:'--',n:'-.',o:'---',p:'.--.',q:'--.-',r:'.-.',s:'...',t:'-',u:'..-',v:'...-',w:'.--',x:'-..-',y:'-.--',z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.'};
+  const RM=Object.fromEntries(Object.entries(M).map(([k,v])=>[v,k]));
+  const te=new TextEncoder(),td=new TextDecoder();
+  const b64e=s=>btoa(String.fromCharCode(...te.encode(s))),b64d=s=>td.decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').replace(/\s/g,'')),c=>c.charCodeAt(0)));
+  const rot=s=>s.replace(/[a-z]/gi,c=>{const b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+13)%26+b)});
+  const X={Base64:[b64e,b64d],URL:[encodeURIComponent,decodeURIComponent],Hex:[s=>[...te.encode(s)].map(b=>b.toString(16).padStart(2,'0')).join(' '),s=>td.decode(Uint8Array.from(s.replace(/[^0-9a-f]/gi,'').match(/../g)||[],h=>parseInt(h,16)))],Binary:[s=>[...te.encode(s)].map(b=>b.toString(2).padStart(8,'0')).join(' '),s=>td.decode(Uint8Array.from(s.trim().split(/\s+/),b=>parseInt(b,2)))],Morse:[s=>s.toLowerCase().split('').map(c=>c===' '?'/':M[c]||'').filter(Boolean).join(' '),s=>s.trim().split(/\s+/).map(c=>c==='/'?' ':RM[c]||'?').join('')],ROT13:[rot,rot],Reverse:[s=>[...s].reverse().join(''),s=>[...s].reverse().join('')]};
+  const st=store.get('dec',{k:'Base64',d:false});
+  el.innerHTML=`<div class="row" style="margin-top:0">${Object.keys(X).map(k=>`<button class="btn" data-x="${k}">${k}</button>`).join('')}</div><div class="row"><button class="btn" data-d="0">Encode</button><button class="btn" data-d="1">Decode</button><button class="btn" id="dp">Paste</button></div><textarea class="f mono" id="di" rows="4" placeholder="Input"></textarea><div class="lab">Output</div><textarea class="f mono" id="do" rows="4" readonly></textarea><div class="row"><button class="btn p" id="dc">Copy output</button><span class="note" id="de"></span></div>`;
+  const di=$('#di',el),dout=$('#do',el);di.value=store.get('decin','');
+  function run(){store.set('dec',st);store.set('decin',di.value);el.querySelectorAll('[data-x]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.x===st.k));el.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.d==='1')===st.d));
+    try{dout.value=di.value?X[st.k][st.d?1:0](di.value):'';$('#de',el).textContent=''}catch(_){dout.value='';$('#de',el).textContent='That input doesn’t decode.'}}
+  el.addEventListener('click',e=>{const x=e.target.closest('[data-x]'),d=e.target.closest('[data-d]');if(x){st.k=x.dataset.x;run()}if(d){st.d=d.dataset.d==='1';run()}});
+  di.oninput=run;$('#dc',el).onclick=()=>copy(dout.value);
+  $('#dp',el).onclick=async()=>{try{di.value=await navigator.clipboard.readText();run()}catch(_){toast('Long-press the box to paste')}};
+  run()}},
+
+{id:'set',n:'⚙',r(el){
+  el.innerHTML=`<div class="lab">Window see-through</div><input type="range" id="op" min="30" max="100" value="${store.get('op',100)}"><p class="note">Drag the top bar to move this window, the ◢ corner to resize, – to shrink it back to the bubble, ✕ to turn floating tools off.</p><p class="note">Tapping outside this window goes to the app underneath. Back gives the keyboard back to that app.</p><div class="row"><button class="btn" id="cl">Turn off floating tools</button></div>`;
+  $('#op',el).oninput=e=>{store.set('op',+e.target.value);N&&N.opacity(e.target.value/100)};
+  $('#cl',el).onclick=()=>N&&N.close()}}
+];
+
+/* Timers live outside the tabs so they keep running while you switch or shrink the window. */
+const TM={sw:{run:false,acc:0,t0:0,laps:[]},cd:{run:false,left:0,end:0,h:0}};
+function startCD(){const C=TM.cd;C.end=Date.now()+C.left;C.run=true;clearTimeout(C.h);C.h=setTimeout(done,C.left)}
+function done(){TM.cd={run:false,left:0};
+  try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.001,a.currentTime);[0,.4,.8].forEach(t=>{g.gain.setValueAtTime(.3,a.currentTime+t);g.gain.setValueAtTime(.001,a.currentTime+t+.25)});o.start();o.stop(a.currentTime+1.1)}catch(_){}
+  if(N)N.ring();else navigator.vibrate&&navigator.vibrate([400,200,400]);
+  openTool('timer');toast('Time’s up!')}
+
+const tabs=$('#tabs'),view=$('#view');let clean=null,cur=null;
+tabs.innerHTML=TOOLS.map(t=>`<button data-id="${t.id}">${t.n}</button>`).join('');
+tabs.onclick=e=>{const b=e.target.closest('button');if(b)openTool(b.dataset.id)};
+function openTool(id){const t=TOOLS.find(x=>x.id===id)||TOOLS[0];if(cur===t.id)return;cur=t.id;store.set('tab',t.id);try{clean&&clean()}catch(_){}clean=null;
+  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===t.id));
+  view.innerHTML='';view.onclick=null;const el=document.createElement('div');view.appendChild(el);view.scrollTop=0;
+  try{const c=t.r(el);if(typeof c==='function')clean=c}catch(e){el.innerHTML='<p class="note">This tool hit an error: '+esc(e&&e.message||e)+'</p>'}}
+window.onShown=()=>{};
+openTool(store.get('tab','calc'));
+</script>
+</body></html>

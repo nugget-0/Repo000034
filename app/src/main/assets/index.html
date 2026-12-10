@@ -458,6 +458,17 @@ dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>
 el.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.dataset.copy,b)});
 return()=>{if(url)URL.revokeObjectURL(url)}}},
 
+{id:'floating',g:'Floating',n:'Floating tools',d:'A bubble that floats over every app and opens a small window with a calculator, notes, timer, unit converter, ruler, crosshair and decoders.',r(el){
+el.innerHTML='<div class="row"><button class="btn p" id="ovs">Start floating tools</button><button class="btn" id="ovx">Stop</button></div><p class="note" id="ovn"></p><h3 class="sh">How it works</h3><p class="note">The first time, Android opens a settings page: turn on <b>Display over other apps</b> for Nugget Toolbox, then come back. A small toolbox bubble appears on the side of the screen. Drag it anywhere, tap it to open the tools, and use – to shrink it back. The crosshair stays on top of games and your taps go through it.</p>';
+const n=$('#ovn',el),ok=window.NuggetApp&&NuggetApp.startOverlay;
+const say=(on,m)=>{n.textContent=m;n.className='note'+(on===false&&/need|Couldn/.test(m)?' err':'')};
+window.ovResult=say;
+if(!ok){say(false,'Download the newest Nugget Toolbox APK to use floating tools — this version of the app can’t draw over other apps yet.');n.className='note err'}
+else if(NuggetApp.overlayRunning())say(true,'Floating tools are on.');
+$('#ovs',el).onclick=()=>{if(ok)NuggetApp.startOverlay()};
+$('#ovx',el).onclick=()=>{if(ok)NuggetApp.stopOverlay()};
+return()=>{window.ovResult=null}}},
+
 {id:'minecraft',g:'Minecraft',n:'Import to Minecraft',d:'Send a .mcaddon, .mcpack, .mcworld or .mctemplate straight to Minecraft, for when tapping the file in a file manager says no app can open it.',r(el){
 el.innerHTML='<div class="row"><button class="btn p" id="mcp">Choose a file to import</button></div><p class="note" id="mcs">Minecraft opens and shows “Import started…”, then “Successfully imported”. Then turn the pack on in your world’s settings.</p>';
 const st=$('#mcs',el),b=$('#mcp',el);
@@ -468,7 +479,7 @@ return()=>{window.mcResult=null}}}
 CODECS.forEach(c=>T.push(codecTool(c)));
 
 /* ---------- navigation ---------- */
-const GROUPS=[DEV,'Encode & decode',CG,'Minecraft'];
+const GROUPS=[DEV,'Encode & decode',CG,'Floating','Minecraft'];
 const nav=$('#nav'),main=$('#main');
 nav.innerHTML=GROUPS.map(g=>`<h3 data-g="${esc(g)}">${esc(g)}</h3>`+T.filter(t=>t.g===g).map(t=>`<button data-id="${t.id}" aria-current="false">${esc(t.n)}</button>`).join('')).join('');
 const btns=[...nav.querySelectorAll('button')];
