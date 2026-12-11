@@ -469,6 +469,37 @@ $('#ovs',el).onclick=()=>{if(ok)NuggetApp.startOverlay()};
 $('#ovx',el).onclick=()=>{if(ok)NuggetApp.stopOverlay()};
 return()=>{window.ovResult=null}}},
 
+{id:'battery1000',g:'Floating',n:'1000% battery',d:'Shows your battery out of 1000% on the status bar. It is your real battery ×10, so the last digit is the tenths of a percent and it goes down 10 times faster.',r(el){
+const A=window.NuggetApp;
+if(!A||!A.batteryServiceOn){el.innerHTML=empty('Download the newest Nugget Toolbox APK to use the 1000% battery — this version of the app doesn’t have it yet.');return}
+let s={};try{s=JSON.parse(A.batteryGet())}catch(_){}
+const COLS=[['White','#FFFFFF'],['Black','#000000'],['Yellow','#FFC61A'],['Green','#3DDC84']];
+el.innerHTML=`<div class="big" id="bt">…</div><p class="note" id="bi"></p><div id="bsetup"></div>
+<h3 class="sh">Look</h3>
+<div class="row"><label><input type="checkbox" id="bon"> Show it</label><label><input type="checkbox" id="bic"> Battery icon</label><label><input type="checkbox" id="bbo"> Bold</label><label><input type="checkbox" id="bhl"> Hide in landscape (games, videos)</label></div>
+<div class="row">${COLS.map(([n,c])=>`<button class="btn" data-col="${c}"><span style="display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line);background:${c};vertical-align:-2px"></span> ${n}</button>`).join('')}</div>
+<div class="row"><label style="flex:1 1 220px">From the right edge <b id="vx"></b><br><input type="range" id="bx" min="0" max="250" step="1" style="width:100%"></label></div>
+<div class="row"><label style="flex:1 1 220px">Up / down <b id="vy"></b><br><input type="range" id="by" min="-12" max="12" step="0.5" style="width:100%"></label></div>
+<div class="row"><label style="flex:1 1 220px">Size <b id="vs"></b><br><input type="range" id="bs" min="8" max="22" step="0.5" style="width:100%"></label></div>
+<p class="note">Move it with the sliders while looking at the top of the screen; changes show straight away. Status bar icons turn dark in some apps, so pick the colour that suits you most.</p>`;
+const $b=id=>$('#'+id,el);
+const put=()=>{$b('bon').checked=s.on!==false;$b('bic').checked=s.icon!==false;$b('bbo').checked=s.bold!==false;$b('bhl').checked=s.hideLandscape!==false;
+$b('bx').value=s.x??12;$b('by').value=s.y??0;$b('bs').value=s.size??13;
+$b('vx').textContent=$b('bx').value;$b('vy').textContent=$b('by').value;$b('vs').textContent=$b('bs').value;
+el.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',String((s.color||'#FFFFFF').toUpperCase()===b.dataset.col)))};
+const save=()=>{s.on=$b('bon').checked;s.icon=$b('bic').checked;s.bold=$b('bbo').checked;s.hideLandscape=$b('bhl').checked;
+s.x=+$b('bx').value;s.y=+$b('by').value;s.size=+$b('bs').value;A.batterySet(JSON.stringify(s));put()};
+el.addEventListener('input',e=>{if(e.target.matches('input'))save()});
+el.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(b){s.color=b.dataset.col;save()}});
+const setup=()=>{const on=A.batteryServiceOn();$b('bsetup').innerHTML=on?'':`<div class="row"><button class="btn p" id="bacc">Turn it on in Accessibility</button><button class="btn" id="binfo">Open app info</button></div>
+<p class="note">In Accessibility, open <b>Installed apps</b> (or Downloaded apps), tap <b>Nugget 1000% battery</b> and switch it on. If the switch is greyed out or says <i>Restricted setting</i>: tap <b>Open app info</b>, tap <b>⋮</b> at the top right, choose <b>Allow restricted settings</b>, then try again. It only draws the number; it can’t see or tap anything on your screen.</p>`;
+if(!on){$b('bacc').onclick=()=>A.batteryOpenAccessibility();$b('binfo').onclick=()=>A.openAppInfo()}};
+const live=()=>{let n={};try{n=JSON.parse(A.batteryNow())}catch(_){}const on=A.batteryServiceOn();
+$b('bt').textContent=on&&n.text?n.text:'Off';$b('bi').textContent=on?(n.info||''):'Not turned on yet.'};
+put();setup();live();const iv=setInterval(live,1000);
+window.batResume=()=>{setup();live()};
+return()=>{clearInterval(iv);window.batResume=null}}},
+
 {id:'minecraft',g:'Minecraft',n:'Import to Minecraft',d:'Send a .mcaddon, .mcpack, .mcworld or .mctemplate straight to Minecraft, for when tapping the file in a file manager says no app can open it.',r(el){
 el.innerHTML='<div class="row"><button class="btn p" id="mcp">Choose a file to import</button></div><p class="note" id="mcs">Minecraft opens and shows “Import started…”, then “Successfully imported”. Then turn the pack on in your world’s settings.</p>';
 const st=$('#mcs',el),b=$('#mcp',el);

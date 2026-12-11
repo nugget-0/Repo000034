@@ -339,6 +339,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        web.evaluateJavascript("window.batResume&&batResume()", null);
         if (pendingOverlay) {
             pendingOverlay = false;
             if (Settings.canDrawOverlays(this)) startOverlayNow();
@@ -391,6 +392,68 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 stopService(new Intent(MainActivity.this, OverlayService.class));
                 overlayResult(false, "Floating tools are off.");
+            });
+        }
+
+        // ---------- 1000% battery ----------
+        @JavascriptInterface
+        public boolean batteryServiceOn() { return BatteryService.instance != null; }
+
+        @JavascriptInterface
+        public String batteryNow() {
+            try {
+                return new org.json.JSONObject()
+                        .put("text", BatteryService.lastText)
+                        .put("info", BatteryService.lastInfo).toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public String batteryGet() {
+            android.content.SharedPreferences p = getSharedPreferences(BatteryService.PREFS, MODE_PRIVATE);
+            try {
+                return new org.json.JSONObject()
+                        .put("on", p.getBoolean("on", true))
+                        .put("x", p.getFloat("x", 12f))
+                        .put("y", p.getFloat("y", 0f))
+                        .put("size", p.getFloat("size", 13f))
+                        .put("color", p.getString("color", "#FFFFFF"))
+                        .put("icon", p.getBoolean("icon", true))
+                        .put("bold", p.getBoolean("bold", true))
+                        .put("hideLandscape", p.getBoolean("hideLandscape", true)).toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public void batterySet(String json) {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(json);
+                getSharedPreferences(BatteryService.PREFS, MODE_PRIVATE).edit()
+                        .putBoolean("on", o.optBoolean("on", true))
+                        .putFloat("x", (float) o.optDouble("x", 12))
+                        .putFloat("y", (float) o.optDouble("y", 0))
+                        .putFloat("size", (float) o.optDouble("size", 13))
+                        .putString("color", o.optString("color", "#FFFFFF"))
+                        .putBoolean("icon", o.optBoolean("icon", true))
+                        .putBoolean("bold", o.optBoolean("bold", true))
+                        .putBoolean("hideLandscape", o.optBoolean("hideLandscape", true))
+                        .apply();
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void batteryOpenAccessibility() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void openAppInfo() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) {}
             });
         }
 
