@@ -420,7 +420,8 @@ public class MainActivity extends Activity {
                         .put("color", p.getString("color", "#FFFFFF"))
                         .put("icon", p.getBoolean("icon", true))
                         .put("bold", p.getBoolean("bold", true))
-                        .put("hideLandscape", p.getBoolean("hideLandscape", true)).toString();
+                        .put("hideLandscape", p.getBoolean("hideLandscape", true))
+                        .put("zeros", p.getInt("zeros", 3)).toString();
             } catch (Exception e) { return "{}"; }
         }
 
@@ -437,6 +438,7 @@ public class MainActivity extends Activity {
                         .putBoolean("icon", o.optBoolean("icon", true))
                         .putBoolean("bold", o.optBoolean("bold", true))
                         .putBoolean("hideLandscape", o.optBoolean("hideLandscape", true))
+                        .putInt("zeros", Math.max(0, Math.min(6, o.optInt("zeros", 3))))
                         .apply();
             } catch (Exception ignored) {}
         }

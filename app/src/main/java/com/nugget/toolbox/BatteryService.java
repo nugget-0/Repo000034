@@ -176,8 +176,11 @@ public class BatteryService extends AccessibilityService {
         if (bm != null) counter = bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
         if (counter == Long.MIN_VALUE || counter <= 0) counter = -1;
 
-        int tenth = tenths(level, counter);
-        int shown = level >= 100 ? 1000 : Math.max(0, level * 10 + tenth);
+        double frac = fraction(level, counter);
+        // How many zeros the max has: 2 = normal 100%, 3 = 1000%, 4 = 10000%...
+        int zeros = Math.max(0, Math.min(6, prefs.getInt("zeros", 3)));
+        long shown = level >= 100 ? (long) Math.pow(10, zeros)
+                : (long) Math.floor((Math.max(0, level) + frac) * Math.pow(10, zeros - 2) + 1e-9);
         lastText = shown + "%";
         lastInfo = "Real: " + level + "% · charge counter " + (counter > 0 ? "working" : "not supported (last digit stays 0)");
         if (view != null) {
@@ -188,9 +191,9 @@ public class BatteryService extends AccessibilityService {
         }
     }
 
-    /** Tenths of a percent (0-9) between whole battery levels. */
-    private int tenths(int level, long c) {
-        if (level >= 100 || c <= 0) { lastLevel = level; return 0; }
+    /** How far between whole battery levels we are (0 to just under 1). */
+    private double fraction(int level, long c) {
+        if (level >= 100 || c <= 0) { lastLevel = level; return 0.0; }
         if (lastLevel != -1 && level != lastLevel) {
             // The whole number just ticked over: going down we're at about L.9, going up at about L.0.
             anchorFrac = level < lastLevel ? 0.95 : 0.0;
@@ -209,8 +212,7 @@ public class BatteryService extends AccessibilityService {
             full = c * 100.0 / (level + 0.5);
             frac = 0.5;
         }
-        frac = Math.max(0, Math.min(0.999, frac));
-        return (int) Math.floor(frac * 10);
+        return Math.max(0, Math.min(0.9999999, frac));
     }
 
     /** The number plus a small battery icon, drawn like the real status bar one. */
