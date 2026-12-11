@@ -438,7 +438,7 @@ public class MainActivity extends Activity {
                         .putBoolean("icon", o.optBoolean("icon", true))
                         .putBoolean("bold", o.optBoolean("bold", true))
                         .putBoolean("hideLandscape", o.optBoolean("hideLandscape", true))
-                        .putInt("zeros", Math.max(0, Math.min(6, o.optInt("zeros", 3))))
+                        .putInt("zeros", Math.max(0, Math.min(BatteryService.MAX_ZEROS, o.optInt("zeros", 3))))
                         .apply();
             } catch (Exception ignored) {}
         }

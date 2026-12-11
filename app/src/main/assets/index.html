@@ -476,8 +476,8 @@ let s={};try{s=JSON.parse(A.batteryGet())}catch(_){}
 const COLS=[['White','#FFFFFF'],['Black','#000000'],['Yellow','#FFC61A'],['Green','#3DDC84']];
 el.innerHTML=`<div class="big" id="bt">…</div><p class="note" id="bi"></p><div id="bsetup"></div>
 <h3 class="sh">Max</h3>
-<div class="row"><label>Zeros in the max <input class="f" type="number" id="bz" min="0" max="6" step="1" inputmode="numeric" style="width:80px"></label><span class="note">Max: <b id="vz"></b></span></div>
-<p class="note">2 is a normal 100%, 3 is 1000% (one decimal), 4 is 10000% (two decimals), up to 6. Each extra zero makes it go down 10 times faster.</p>
+<div class="row"><label>Zeros in the max <input class="f" type="number" id="bz" min="0" step="1" inputmode="numeric" style="width:110px"></label><span class="note">Max: <b id="vz"></b></span></div>
+<p class="note">2 is a normal 100%, 3 is 1000% (one decimal), 4 is 10000% (two decimals), and so on with no real limit (it stops at 10000 zeros, which is already far wider than any screen). Each extra zero makes it go down 10 times faster. Digits smaller than the phone can measure count down smoothly at your real drain speed, so the end digits never stop moving.</p>
 <h3 class="sh">Look</h3>
 <div class="row"><label><input type="checkbox" id="bon"> Show it</label><label><input type="checkbox" id="bic"> Battery icon</label><label><input type="checkbox" id="bbo"> Bold</label><label><input type="checkbox" id="bhl"> Hide in landscape (games, videos)</label></div>
 <div class="row">${COLS.map(([n,c])=>`<button class="btn" data-col="${c}"><span style="display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line);background:${c};vertical-align:-2px"></span> ${n}</button>`).join('')}</div>
@@ -487,11 +487,11 @@ el.innerHTML=`<div class="big" id="bt">…</div><p class="note" id="bi"></p><div
 <p class="note">Move it with the sliders while looking at the top of the screen; changes show straight away. Status bar icons turn dark in some apps, so pick the colour that suits you most.</p>`;
 const $b=id=>$('#'+id,el);
 const put=()=>{$b('bon').checked=s.on!==false;$b('bic').checked=s.icon!==false;$b('bbo').checked=s.bold!==false;$b('bhl').checked=s.hideLandscape!==false;
-const z=s.zeros??3;if(document.activeElement!==$b('bz'))$b('bz').value=z;$b('vz').textContent=(10**z).toLocaleString('en')+'%';$b('bx').value=s.x??12;$b('by').value=s.y??0;$b('bs').value=s.size??13;
+const z=s.zeros??3;if(document.activeElement!==$b('bz'))$b('bz').value=z;$b('vz').textContent=z<=15?(10**z).toLocaleString('en')+'%':'1 followed by '+z+' zeros %';$b('bx').value=s.x??12;$b('by').value=s.y??0;$b('bs').value=s.size??13;
 $b('vx').textContent=$b('bx').value;$b('vy').textContent=$b('by').value;$b('vs').textContent=$b('bs').value;
 el.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',String((s.color||'#FFFFFF').toUpperCase()===b.dataset.col)))};
 const save=()=>{s.on=$b('bon').checked;s.icon=$b('bic').checked;s.bold=$b('bbo').checked;s.hideLandscape=$b('bhl').checked;
-const zv=$b('bz').value;if(zv!=='')s.zeros=Math.max(0,Math.min(6,Math.round(+zv)||0));s.x=+$b('bx').value;s.y=+$b('by').value;s.size=+$b('bs').value;A.batterySet(JSON.stringify(s));put()};
+const zv=$b('bz').value;if(zv!=='')s.zeros=Math.max(0,Math.min(10000,Math.round(+zv)||0));s.x=+$b('bx').value;s.y=+$b('by').value;s.size=+$b('bs').value;A.batterySet(JSON.stringify(s));put()};
 el.addEventListener('input',e=>{if(e.target.matches('input'))save()});$b('bz').onblur=()=>{$b('bz').value=s.zeros??3};
 el.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(b){s.color=b.dataset.col;save()}});
 const setup=()=>{const on=A.batteryServiceOn();$b('bsetup').innerHTML=on?'':`<div class="row"><button class="btn p" id="bacc">Turn it on in Accessibility</button><button class="btn" id="binfo">Open app info</button></div>

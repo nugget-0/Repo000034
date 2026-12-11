@@ -10,8 +10,8 @@ android {
         applicationId 'com.nugget.toolbox'
         minSdk 26
         targetSdk 34
-        versionCode 5
-        versionName '1.4'
+        versionCode 6
+        versionName '1.5'
     }
 
     // Same key every build, so new APKs install over the old one.
