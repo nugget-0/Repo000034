@@ -82,6 +82,149 @@ public class BatteryService extends AccessibilityService {
     private final ArrayDeque<double[]> samples = new ArrayDeque<>();
     private final Random rnd = new Random();
 
+    // ---------- Status bar widgets: each one is its own little window with its own position ----------
+    static final String[] WIDGETS = {"temp", "wifi"};
+    private final java.util.HashMap<String, WidgetView> widgets = new java.util.HashMap<>();
+    private int tempTenths = Integer.MIN_VALUE;
+
+    private void applyWidgets(boolean allowed) {
+        for (String id : WIDGETS) {
+            String k = "w_" + id + "_";
+            WidgetView w = widgets.get(id);
+            boolean on = allowed && prefs.getBoolean(k + "on", false);
+            if (!on) {
+                if (w != null && w.isAttachedToWindow()) try { wm.removeView(w); } catch (Exception ignored) {}
+                continue;
+            }
+            if (w == null) {
+                w = new WidgetView(this, id);
+                WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                        WindowManager.LayoutParams.WRAP_CONTENT, statusBarHeight(),
+                        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                        PixelFormat.TRANSLUCENT);
+                p.gravity = Gravity.TOP | Gravity.END;
+                if (Build.VERSION.SDK_INT >= 28)
+                    p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                w.lp = p;
+                widgets.put(id, w);
+            }
+            w.size = dp(prefs.getFloat(k + "size", 13f));
+            String wc = prefs.getString(k + "color", "");
+            if (wc == null || wc.isEmpty()) wc = prefs.getString("color", "#FFFFFF");
+            try { w.color = Color.parseColor(wc); } catch (Exception e) { w.color = Color.WHITE; }
+            w.bold = prefs.getBoolean("bold", true);
+            w.fahrenheit = "F".equals(prefs.getString("w_temp_unit", "C"));
+            w.decimals = prefs.getBoolean("w_temp_dec", true);
+            w.wifiMax = Math.max(1, Math.min(10, prefs.getInt("w_wifi_max", 4)));
+            w.wifiBars = Math.max(0, Math.min(w.wifiMax, prefs.getInt("w_wifi_bars", 4)));
+            w.arrows = prefs.getBoolean("w_wifi_arrows", true);
+            w.lp.height = statusBarHeight();
+            w.lp.x = dp(prefs.getFloat(k + "x", id.equals("temp") ? 150f : 110f));
+            w.lp.y = dp(prefs.getFloat(k + "y", 0f));
+            if (id.equals("temp")) w.text = tempText(w);
+            w.restyle();
+            try {
+                if (w.isAttachedToWindow()) wm.updateViewLayout(w, w.lp);
+                else wm.addView(w, w.lp);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private String tempText(WidgetView w) {
+        if (tempTenths == Integer.MIN_VALUE) return "--°";
+        double c = tempTenths / 10.0;
+        double v = w.fahrenheit ? c * 9 / 5 + 32 : c;
+        return (w.decimals ? String.format(java.util.Locale.US, "%.1f", v) : String.valueOf(Math.round(v))) + (w.fahrenheit ? "°F" : "°C");
+    }
+
+    private void updateTemp() {
+        WidgetView w = widgets.get("temp");
+        if (w == null) return;
+        String t = tempText(w);
+        if (!t.equals(w.text)) { w.text = t; w.restyle(); }
+    }
+
+    /** One status bar widget: battery temperature text or a fake Wi-Fi icon. */
+    private static class WidgetView extends View {
+        final String kind;
+        WindowManager.LayoutParams lp;
+        String text = "";
+        float size = 36;
+        int color = Color.WHITE, wifiBars = 4, wifiMax = 4;
+        boolean bold = true, fahrenheit = false, decimals = true, arrows = true;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final Path tri = new Path();
+
+        WidgetView(Context c, String kind) {
+            super(c);
+            this.kind = kind;
+            // Own layer, so the gaps between Wi-Fi rings can be cut out cleanly.
+            setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        }
+
+        void restyle() {
+            p.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            p.setFontFeatureSettings("tnum");
+            requestLayout();
+            invalidate();
+        }
+
+        private float width() {
+            if (kind.equals("wifi")) return size * 1.25f + (arrows ? size * 0.45f : 0);
+            p.setTextSize(size);
+            return p.measureText(text);
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            setMeasuredDimension((int) Math.ceil(width()) + 2, MeasureSpec.getSize(h));
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float cy = getHeight() / 2f;
+            if (kind.equals("temp")) {
+                p.setTextSize(size);
+                p.setColor(color);
+                p.setStyle(Paint.Style.FILL);
+                Paint.FontMetrics fm = p.getFontMetrics();
+                c.drawText(text, 0, cy - (fm.ascent + fm.descent) / 2f, p);
+                return;
+            }
+            // Wi-Fi fan: a wedge split into rings, the filled ones in full colour.
+            float R = size * 0.62f, cx = size * 0.62f + 1, by = cy + R * 0.55f;
+            float ring = R / wifiMax;
+            p.setStyle(Paint.Style.FILL);
+            for (int i = wifiMax - 1; i >= 0; i--) {
+                float rr = ring * (i + 1);
+                r.set(cx - rr, by - rr, cx + rr, by + rr);
+                p.setColor(i < wifiBars ? color : (color & 0x00FFFFFF) | 0x55000000);
+                c.drawArc(r, -135, 90, true, p);
+                if (i > 0) {
+                    // Thin gap between rings, cut out so the background shows through.
+                    float gr = ring * i + ring * 0.18f;
+                    r.set(cx - gr, by - gr, cx + gr, by + gr);
+                    p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+                    c.drawArc(r, -135, 90, true, p);
+                    p.setXfermode(null);
+                }
+            }
+            if (arrows) {
+                float aw = size * 0.2f, ah = size * 0.24f, ax = size * 1.3f, ay = cy + size * 0.12f;
+                p.setColor(color);
+                tri.reset();
+                tri.moveTo(ax, ay - ah); tri.lineTo(ax - aw / 2, ay - ah * 0.1f); tri.lineTo(ax + aw / 2, ay - ah * 0.1f); tri.close();
+                tri.moveTo(ax + aw * 0.9f, ay + ah); tri.lineTo(ax + aw * 0.9f - aw / 2, ay + ah * 0.1f); tri.lineTo(ax + aw * 0.9f + aw / 2, ay + ah * 0.1f); tri.close();
+                c.drawPath(tri, p);
+            }
+        }
+    }
+
     private final BroadcastReceiver screen = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             screenOn = Intent.ACTION_SCREEN_ON.equals(i.getAction());
@@ -131,6 +274,10 @@ public class BatteryService extends AccessibilityService {
         try { unregisterReceiver(screen); } catch (Exception ignored) {}
         if (prefs != null) prefs.unregisterOnSharedPreferenceChangeListener(prefListener);
         removeView();
+        for (WidgetView w : widgets.values()) {
+            if (w.isAttachedToWindow()) try { wm.removeView(w); } catch (Exception ignored) {}
+        }
+        widgets.clear();
     }
 
     @Override
@@ -157,6 +304,7 @@ public class BatteryService extends AccessibilityService {
         if (wm == null) return;
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         boolean show = prefs.getBoolean("on", true) && !(landscape && prefs.getBoolean("hideLandscape", true));
+        applyWidgets(!(landscape && prefs.getBoolean("hideLandscape", true)));
         if (!show) { removeView(); return; }
 
         if (view == null) view = new BatteryView(this);
@@ -209,6 +357,8 @@ public class BatteryService extends AccessibilityService {
         int scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
         int level = scale > 0 ? Math.round(lvl * 100f / scale) : lvl;
         int status = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        tempTenths = b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
+        updateTemp();
         boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
 
         long counter = -1;

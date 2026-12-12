@@ -514,6 +514,33 @@ put();setup();live();const iv=setInterval(live,1000);
 window.batResume=()=>{setup();live()};
 return()=>{clearInterval(iv);window.batResume=null}}},
 
+{id:'sbwidgets',g:'Floating',n:'Status bar widgets',d:'Extra things on the status bar, each with its own position: battery temperature and a fake Wi-Fi icon. Uses the same Accessibility switch as the 1000% battery.',r(el){
+const A=window.NuggetApp;
+if(!A||!A.batteryPut){el.innerHTML=empty('Download the newest Nugget Toolbox APK to use status bar widgets.');return}
+let s={};const load=()=>{try{s=JSON.parse(A.batteryAll())}catch(_){s={}}};load();
+const COLS=[['Same as battery',''],['White','#FFFFFF'],['Black','#000000'],['Yellow','#FFC61A'],['Green','#3DDC84'],['Red','#FF4444']];
+const pos=(id,dx)=>`<div class="row"><label style="flex:1 1 220px">From the right edge <b data-show="w_${id}_x"></b><br><input type="range" data-k="w_${id}_x" data-t="float" data-d="${dx}" min="0" max="400" step="1" style="width:100%"></label></div>
+<div class="row"><label style="flex:1 1 220px">Up / down <b data-show="w_${id}_y"></b><br><input type="range" data-k="w_${id}_y" data-t="float" data-d="0" min="-12" max="12" step="0.5" style="width:100%"></label></div>
+<div class="row"><label style="flex:1 1 220px">Size <b data-show="w_${id}_size"></b><br><input type="range" data-k="w_${id}_size" data-t="float" data-d="13" min="8" max="22" step="0.5" style="width:100%"></label></div>
+<div class="row"><label>Colour <select class="f" data-k="w_${id}_color" data-t="str" data-d="">${COLS.map(([n,c])=>`<option value="${c}">${n}</option>`).join('')}</select></label></div>`;
+el.innerHTML=`<div id="wsetup"></div>
+<h3 class="sh">Battery temperature</h3>
+<div class="row"><label><input type="checkbox" data-k="w_temp_on" data-t="bool" data-d="false"> Show it</label><label>Unit <select class="f" data-k="w_temp_unit" data-t="str" data-d="C"><option value="C">°C</option><option value="F">°F</option></select></label><label><input type="checkbox" data-k="w_temp_dec" data-t="bool" data-d="true"> One decimal</label></div>
+${pos('temp',150)}
+<h3 class="sh">Fake Wi-Fi</h3>
+<div class="row"><label><input type="checkbox" data-k="w_wifi_on" data-t="bool" data-d="false"> Show it</label><label>Filled <input class="f" type="number" data-k="w_wifi_bars" data-t="int" data-d="4" min="0" max="10" style="width:70px"></label><label>Total <input class="f" type="number" data-k="w_wifi_max" data-t="int" data-d="4" min="1" max="10" style="width:70px"></label><label><input type="checkbox" data-k="w_wifi_arrows" data-t="bool" data-d="true"> Data arrows</label></div>
+${pos('wifi',110)}
+<p class="note">Positions are measured from the right edge, like the battery. Changes show straight away. “Hide in landscape” and Bold follow the 1000% battery settings.</p>`;
+const put=()=>{el.querySelectorAll('[data-k]').forEach(i=>{if(document.activeElement===i&&i.type!=='range'&&i.type!=='checkbox')return;const k=i.dataset.k,t=i.dataset.t,d=i.dataset.d;let v=s[k];if(v===undefined)v=t==='bool'?d==='true':t==='str'?d:+d;if(t==='bool')i.checked=!!v;else i.value=v});
+el.querySelectorAll('[data-show]').forEach(b=>{const i=el.querySelector(`[data-k="${b.dataset.show}"]`);b.textContent=i?i.value:''})};
+const send=i=>{const k=i.dataset.k,t=i.dataset.t;let v=t==='bool'?i.checked:i.value;if((t==='int'||t==='float')&&v==='')return;if(t==='int')v=Math.round(+v);if(t==='float')v=+v;s[k]=v;A.batteryPut(k,t,String(v));put()};
+el.addEventListener('input',e=>{if(e.target.dataset.k)send(e.target)});
+el.addEventListener('change',e=>{if(e.target.dataset.k)send(e.target)});
+const setup=()=>{const on=A.batteryServiceOn();$('#wsetup',el).innerHTML=on?'':`<p class="note err">Turn on <b>Nugget 1000% battery</b> in Accessibility first (see the 1000% battery page). Widgets use the same switch.</p><div class="row"><button class="btn p" id="wacc">Open Accessibility</button></div>`;if(!on)$('#wacc',el).onclick=()=>A.batteryOpenAccessibility()};
+put();setup();
+window.batResume=()=>{setup()};
+return()=>{window.batResume=null}}},
+
 {id:'minecraft',g:'Minecraft',n:'Import to Minecraft',d:'Send a .mcaddon, .mcpack, .mcworld or .mctemplate straight to Minecraft, for when tapping the file in a file manager says no app can open it.',r(el){
 el.innerHTML='<div class="row"><button class="btn p" id="mcp">Choose a file to import</button></div><p class="note" id="mcs">Minecraft opens and shows “Import started…”, then “Successfully imported”. Then turn the pack on in your world’s settings.</p>';
 const st=$('#mcs',el),b=$('#mcp',el);

@@ -463,6 +463,30 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
         }
 
+        /** Every saved status bar setting, for the widgets page. */
+        @JavascriptInterface
+        public String batteryAll() {
+            try {
+                return new org.json.JSONObject(getSharedPreferences(BatteryService.PREFS, MODE_PRIVATE).getAll()).toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        /** Saves one widget setting. type is bool, int, float or str. */
+        @JavascriptInterface
+        public void batteryPut(String key, String type, String value) {
+            if (key == null || !key.startsWith("w_")) return;
+            android.content.SharedPreferences.Editor e = getSharedPreferences(BatteryService.PREFS, MODE_PRIVATE).edit();
+            try {
+                switch (type) {
+                    case "bool": e.putBoolean(key, "true".equals(value)); break;
+                    case "int": e.putInt(key, (int) Math.round(Double.parseDouble(value))); break;
+                    case "float": e.putFloat(key, Float.parseFloat(value)); break;
+                    default: e.putString(key, value);
+                }
+                e.apply();
+            } catch (Exception ignored) {}
+        }
+
         @JavascriptInterface
         public void batteryOpenAccessibility() {
             runOnUiThread(() -> {
