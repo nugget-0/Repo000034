@@ -83,7 +83,7 @@ public class BatteryService extends AccessibilityService {
     private final Random rnd = new Random();
 
     // ---------- Status bar widgets: each one is its own little window with its own position ----------
-    static final String[] WIDGETS = {"temp", "wifi"};
+    static final String[] WIDGETS = {"temp", "wifi", "clock"};
     private final java.util.HashMap<String, WidgetView> widgets = new java.util.HashMap<>();
     private int tempTenths = Integer.MIN_VALUE;
 
@@ -106,7 +106,6 @@ public class BatteryService extends AccessibilityService {
                                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                                 | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                         PixelFormat.TRANSLUCENT);
-                p.gravity = Gravity.TOP | Gravity.END;
                 if (Build.VERSION.SDK_INT >= 28)
                     p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
                 w.lp = p;
@@ -123,9 +122,16 @@ public class BatteryService extends AccessibilityService {
             w.wifiBars = Math.max(0, Math.min(w.wifiMax, prefs.getInt("w_wifi_bars", 4)));
             w.arrows = prefs.getBoolean("w_wifi_arrows", true);
             w.lp.height = statusBarHeight();
-            w.lp.x = dp(prefs.getFloat(k + "x", id.equals("temp") ? 150f : 110f));
+            boolean left = "left".equals(prefs.getString(k + "side", id.equals("clock") ? "left" : "right"));
+            w.lp.gravity = Gravity.TOP | (left ? Gravity.START : Gravity.END);
+            w.lp.x = dp(prefs.getFloat(k + "x", id.equals("temp") ? 150f : id.equals("clock") ? 16f : 110f));
             w.lp.y = dp(prefs.getFloat(k + "y", 0f));
             if (id.equals("temp")) w.text = tempText(w);
+            if (id.equals("clock")) {
+                w.text = clockText();
+                ui.removeCallbacks(clockTick);
+                ui.post(clockTick);
+            }
             w.restyle();
             try {
                 if (w.isAttachedToWindow()) wm.updateViewLayout(w, w.lp);
@@ -133,6 +139,57 @@ public class BatteryService extends AccessibilityService {
             } catch (Exception ignored) {}
         }
     }
+
+    // ---------- Clock widget ----------
+    private final StringBuilder sb = new StringBuilder();
+    private final java.util.Calendar cal = java.util.Calendar.getInstance();
+
+    private String clockText() {
+        cal.setTimeInMillis(System.currentTimeMillis());
+        boolean h24 = prefs.getBoolean("w_clock_24", false);
+        boolean sec = prefs.getBoolean("w_clock_sec", true);
+        int ms = Math.max(0, Math.min(3, prefs.getInt("w_clock_ms", 3)));
+        int h = cal.get(java.util.Calendar.HOUR_OF_DAY);
+        sb.setLength(0);
+        if (h24) { if (h < 10) sb.append('0'); sb.append(h); }
+        else sb.append(h % 12 == 0 ? 12 : h % 12);
+        sb.append(':');
+        int m = cal.get(java.util.Calendar.MINUTE);
+        if (m < 10) sb.append('0');
+        sb.append(m);
+        if (sec || ms > 0) {
+            int sc = cal.get(java.util.Calendar.SECOND);
+            sb.append(':');
+            if (sc < 10) sb.append('0');
+            sb.append(sc);
+        }
+        if (ms > 0) {
+            String msx = String.valueOf(1000 + cal.get(java.util.Calendar.MILLISECOND)).substring(1, 1 + ms);
+            sb.append('.').append(msx);
+        }
+        if (!h24 && prefs.getBoolean("w_clock_ampm", true)) sb.append(h < 12 ? " AM" : " PM");
+        return sb.toString();
+    }
+
+    private final Runnable clockTick = new Runnable() {
+        @Override public void run() {
+            ui.removeCallbacks(this);
+            WidgetView w = widgets.get("clock");
+            if (w == null || !w.isAttachedToWindow() || !screenOn) return;
+            String t = clockText();
+            if (!t.equals(w.text)) {
+                boolean sameLen = t.length() == w.text.length();
+                w.text = t;
+                if (sameLen) w.invalidate(); else w.restyle();
+            }
+            // Milliseconds redraw every frame; otherwise wake up right on the next second or minute.
+            long now = System.currentTimeMillis();
+            int ms = prefs.getInt("w_clock_ms", 3);
+            boolean sec = prefs.getBoolean("w_clock_sec", true);
+            long delay = ms > 0 ? 16 : sec ? 1000 - now % 1000 : 60000 - now % 60000;
+            ui.postDelayed(this, Math.max(16, delay));
+        }
+    };
 
     private String tempText(WidgetView w) {
         if (tempTenths == Integer.MIN_VALUE) return "--°";
@@ -188,7 +245,7 @@ public class BatteryService extends AccessibilityService {
         @Override
         protected void onDraw(Canvas c) {
             float cy = getHeight() / 2f;
-            if (kind.equals("temp")) {
+            if (!kind.equals("wifi")) {
                 p.setTextSize(size);
                 p.setColor(color);
                 p.setStyle(Paint.Style.FILL);
@@ -230,7 +287,8 @@ public class BatteryService extends AccessibilityService {
             screenOn = Intent.ACTION_SCREEN_ON.equals(i.getAction());
             ui.removeCallbacks(tick);
             ui.removeCallbacks(anim);
-            if (screenOn) { ui.post(tick); ui.post(anim); }
+            if (screenOn) { ui.post(tick); ui.post(anim); ui.post(clockTick); }
+            else ui.removeCallbacks(clockTick);
         }
     };
 
@@ -271,6 +329,7 @@ public class BatteryService extends AccessibilityService {
         instance = null;
         ui.removeCallbacks(tick);
         ui.removeCallbacks(anim);
+        ui.removeCallbacks(clockTick);
         try { unregisterReceiver(screen); } catch (Exception ignored) {}
         if (prefs != null) prefs.unregisterOnSharedPreferenceChangeListener(prefListener);
         removeView();
