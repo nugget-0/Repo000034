@@ -546,6 +546,30 @@ put();setup();
 window.batResume=()=>{setup()};
 return()=>{window.batResume=null}}},
 
+{id:'extradim',g:'Floating',n:'Extra dim',d:'Makes the screen darker than the lowest brightness with a dark layer over everything, including the status bar. You can still tap through it normally.',r(el){
+const A=window.NuggetApp;
+if(!A||!A.batteryPut){el.innerHTML=empty('Download the newest Nugget Toolbox APK to use Extra dim.');return}
+let s={};try{s=JSON.parse(A.batteryAll())}catch(_){}
+const D={w_dim_on:false,w_dim_level:50,w_dim_warm:0};
+el.innerHTML=`<div id="dsetup"></div>
+<div class="row"><label><input type="checkbox" id="don"> Extra dim on</label></div>
+<div class="row"><label style="flex:1 1 220px">Darkness <b id="vdl"></b><br><input type="range" id="dl" min="0" max="95" step="1" style="width:100%"></label></div>
+<div class="row"><label style="flex:1 1 220px">Warmth (orange tint, easier on the eyes at night) <b id="vdw"></b><br><input type="range" id="dw" min="0" max="100" step="1" style="width:100%"></label></div>
+<div class="row">${[20,40,60,80,90].map(v=>`<button class="btn" data-lv="${v}">${v}%</button>`).join('')}</div>
+<p class="note">Set your phone’s brightness to the lowest first, then add darkness here. It stops at 95% so the screen never goes fully black.</p>
+<p class="note"><b>Quick on/off:</b> pull down the notification shade twice, tap the ✏️ (edit) button and drag the <b>Extra dim</b> tile into your quick settings. Then you can turn it on and off without opening the app.</p>`;
+const g=k=>s[k]??D[k];
+const put=()=>{$('#don',el).checked=!!g('w_dim_on');$('#dl',el).value=g('w_dim_level');$('#dw',el).value=g('w_dim_warm');$('#vdl',el).textContent=g('w_dim_level')+'%';$('#vdw',el).textContent=g('w_dim_warm')+'%'};
+const set=(k,t,v)=>{s[k]=v;A.batteryPut(k,t,String(v));put()};
+$('#don',el).onchange=e=>set('w_dim_on','bool',e.target.checked);
+$('#dl',el).oninput=e=>set('w_dim_level','float',+e.target.value);
+$('#dw',el).oninput=e=>set('w_dim_warm','float',+e.target.value);
+el.addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b){set('w_dim_level','float',+b.dataset.lv);if(!g('w_dim_on'))set('w_dim_on','bool',true)}});
+const setup=()=>{const on=A.batteryServiceOn();$('#dsetup',el).innerHTML=on?'':`<p class="note err">Turn on <b>Nugget 1000% battery</b> in Accessibility first (see the 1000% battery page). Extra dim uses the same switch.</p><div class="row"><button class="btn p" id="dacc">Open Accessibility</button></div>`;if(!on)$('#dacc',el).onclick=()=>A.batteryOpenAccessibility()};
+put();setup();
+window.batResume=()=>{try{s=JSON.parse(A.batteryAll())}catch(_){}put();setup()};
+return()=>{window.batResume=null}}},
+
 {id:'minecraft',g:'Minecraft',n:'Import to Minecraft',d:'Send a .mcaddon, .mcpack, .mcworld or .mctemplate straight to Minecraft, for when tapping the file in a file manager says no app can open it.',r(el){
 el.innerHTML='<div class="row"><button class="btn p" id="mcp">Choose a file to import</button></div><p class="note" id="mcs">Minecraft opens and shows “Import started…”, then “Successfully imported”. Then turn the pack on in your world’s settings.</p>';
 const st=$('#mcs',el),b=$('#mcp',el);

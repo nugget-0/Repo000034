@@ -82,6 +82,47 @@ public class BatteryService extends AccessibilityService {
     private final ArrayDeque<double[]> samples = new ArrayDeque<>();
     private final Random rnd = new Random();
 
+    // ---------- Extra dim: a dark layer over the whole screen, below the lowest brightness ----------
+    static final float DIM_MAX = 95f; // never fully black, so you can always see to turn it off
+    private View dimView;
+
+    private void applyDim() {
+        boolean on = prefs.getBoolean("w_dim_on", false);
+        if (!on) {
+            if (dimView != null && dimView.isAttachedToWindow()) try { wm.removeView(dimView); } catch (Exception ignored) {}
+            return;
+        }
+        float level = Math.max(0, Math.min(DIM_MAX, prefs.getFloat("w_dim_level", 50f))) / 100f;
+        float warm = Math.max(0, Math.min(100, prefs.getFloat("w_dim_warm", 0f))) / 100f;
+        // Black, tinted towards orange for warmth (easier on the eyes at night).
+        int r = Math.round(255 * 0.45f * warm), g = Math.round(110 * 0.45f * warm);
+        int color = Color.argb(Math.round(255 * level), r, g, 0);
+        if (dimView == null) dimView = new View(this);
+        dimView.setBackgroundColor(color);
+
+        // Big enough to cover the status bar and navigation bar in any rotation.
+        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+        wm.getDefaultDisplay().getRealMetrics(dm);
+        int side = Math.max(dm.widthPixels, dm.heightPixels) + dp(200);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(side, side,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | Gravity.START;
+        p.x = -dp(100);
+        p.y = -dp(100);
+        if (Build.VERSION.SDK_INT >= 28)
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        if (Build.VERSION.SDK_INT >= 30) p.setFitInsetsTypes(0);
+        try {
+            if (dimView.isAttachedToWindow()) wm.updateViewLayout(dimView, p);
+            else wm.addView(dimView, p);
+        } catch (Exception ignored) {}
+    }
+
     // ---------- Status bar widgets: each one is its own little window with its own position ----------
     static final String[] WIDGETS = {"temp", "wifi", "clock"};
     private final java.util.HashMap<String, WidgetView> widgets = new java.util.HashMap<>();
@@ -337,6 +378,7 @@ public class BatteryService extends AccessibilityService {
             if (w.isAttachedToWindow()) try { wm.removeView(w); } catch (Exception ignored) {}
         }
         widgets.clear();
+        if (dimView != null && dimView.isAttachedToWindow()) try { wm.removeView(dimView); } catch (Exception ignored) {}
     }
 
     @Override
@@ -363,6 +405,7 @@ public class BatteryService extends AccessibilityService {
         if (wm == null) return;
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         boolean show = prefs.getBoolean("on", true) && !(landscape && prefs.getBoolean("hideLandscape", true));
+        applyDim();
         applyWidgets(!(landscape && prefs.getBoolean("hideLandscape", true)));
         if (!show) { removeView(); return; }
 

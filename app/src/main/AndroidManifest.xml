@@ -55,6 +55,17 @@
                 android:resource="@xml/battery_service" />
         </service>
 
+        <service
+            android:name=".DimTileService"
+            android:label="Extra dim"
+            android:icon="@drawable/ic_dim"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"
