@@ -478,19 +478,30 @@ el.innerHTML=`<div class="big" id="bt">…</div><p class="note" id="bi"></p><div
 <h3 class="sh">Max</h3>
 <div class="row"><label>Zeros in the max <input class="f" type="number" id="bz" min="0" step="1" inputmode="numeric" style="width:110px"></label><span class="note">Max: <b id="vz"></b></span></div>
 <p class="note">2 is a normal 100%, 3 is 1000% (one decimal), 4 is 10000% (two decimals), and so on with no real limit (it stops at 10000 zeros, which is already far wider than any screen). Each extra zero makes it go down 10 times faster. Digits smaller than the phone can measure count down smoothly at your real drain speed, so the end digits never stop moving.</p>
+<h3 class="sh">Rows</h3>
+<div class="row"><label>Rows <input class="f" type="number" data-k="rows" data-t="int" min="1" max="20" step="1" inputmode="numeric" style="width:80px"></label><label><input type="checkbox" data-k="fit" data-t="bool"> Shrink to fit the screen</label></div>
+<p class="note">Splits a long number into stacked rows (they share the status bar height, so more rows means smaller text). With <b>Shrink to fit</b> on, it also gets smaller instead of going off the edge.</p>
 <h3 class="sh">Look</h3>
 <div class="row"><label><input type="checkbox" id="bon"> Show it</label><label><input type="checkbox" id="bic"> Battery icon</label><label><input type="checkbox" id="bbo"> Bold</label><label><input type="checkbox" id="bhl"> Hide in landscape (games, videos)</label></div>
 <div class="row">${COLS.map(([n,c])=>`<button class="btn" data-col="${c}"><span style="display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line);background:${c};vertical-align:-2px"></span> ${n}</button>`).join('')}</div>
 <div class="row"><label style="flex:1 1 220px">From the right edge <b id="vx"></b><br><input type="range" id="bx" min="0" max="250" step="1" style="width:100%"></label></div>
 <div class="row"><label style="flex:1 1 220px">Up / down <b id="vy"></b><br><input type="range" id="by" min="-12" max="12" step="0.5" style="width:100%"></label></div>
 <div class="row"><label style="flex:1 1 220px">Size <b id="vs"></b><br><input type="range" id="bs" min="8" max="22" step="0.5" style="width:100%"></label></div>
+<h3 class="sh">Extra status bar stuff</h3>
+<p class="note">These are drawn to the left of the battery. Hide the real ones first in <b>Good Lock → QuickStar</b> (the same place you hid the battery) so they don’t show twice.</p>
+<div class="row"><label><input type="checkbox" data-k="netOn" data-t="bool"> Network type</label><input class="f" data-k="netText" data-t="str" maxlength="10" placeholder="10G" style="width:100px" aria-label="Network type text"><label><input type="checkbox" data-k="arrows" data-t="bool"> Data arrows</label></div>
+<div class="row"><label><input type="checkbox" data-k="barsOn" data-t="bool"> Signal bars</label><label>Filled <input class="f" type="number" data-k="bars" data-t="int" min="0" max="30" style="width:70px"></label><label>Total <input class="f" type="number" data-k="barsMax" data-t="int" min="1" max="30" style="width:70px"></label></div>
+<div class="row"><label><input type="checkbox" data-k="textOn" data-t="bool"> Custom text</label><input class="f" data-k="customText" data-t="str" maxlength="40" placeholder="anything" style="flex:1 1 160px" aria-label="Custom text"></div>
 <p class="note">Move it with the sliders while looking at the top of the screen; changes show straight away. Status bar icons turn dark in some apps, so pick the colour that suits you most.</p>`;
 const $b=id=>$('#'+id,el);
-const put=()=>{$b('bon').checked=s.on!==false;$b('bic').checked=s.icon!==false;$b('bbo').checked=s.bold!==false;$b('bhl').checked=s.hideLandscape!==false;
+const DEF={rows:1,fit:true,netOn:false,netText:'10G',arrows:true,barsOn:false,bars:4,barsMax:4,textOn:false,customText:''};
+const putK=()=>el.querySelectorAll('[data-k]').forEach(i=>{if(document.activeElement===i)return;const v=s[i.dataset.k]??DEF[i.dataset.k];if(i.dataset.t==='bool')i.checked=!!v;else i.value=v});
+const saveK=()=>el.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k,t=i.dataset.t;if(t==='bool')s[k]=i.checked;else if(t==='int'){if(i.value!=='')s[k]=Math.round(+i.value)||0}else s[k]=i.value});
+const put=()=>{putK();$b('bon').checked=s.on!==false;$b('bic').checked=s.icon!==false;$b('bbo').checked=s.bold!==false;$b('bhl').checked=s.hideLandscape!==false;
 const z=s.zeros??3;if(document.activeElement!==$b('bz'))$b('bz').value=z;$b('vz').textContent=z<=15?(10**z).toLocaleString('en')+'%':'1 followed by '+z+' zeros %';$b('bx').value=s.x??12;$b('by').value=s.y??0;$b('bs').value=s.size??13;
 $b('vx').textContent=$b('bx').value;$b('vy').textContent=$b('by').value;$b('vs').textContent=$b('bs').value;
 el.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',String((s.color||'#FFFFFF').toUpperCase()===b.dataset.col)))};
-const save=()=>{s.on=$b('bon').checked;s.icon=$b('bic').checked;s.bold=$b('bbo').checked;s.hideLandscape=$b('bhl').checked;
+const save=()=>{saveK();s.on=$b('bon').checked;s.icon=$b('bic').checked;s.bold=$b('bbo').checked;s.hideLandscape=$b('bhl').checked;
 const zv=$b('bz').value;if(zv!=='')s.zeros=Math.max(0,Math.min(10000,Math.round(+zv)||0));s.x=+$b('bx').value;s.y=+$b('by').value;s.size=+$b('bs').value;A.batterySet(JSON.stringify(s));put()};
 el.addEventListener('input',e=>{if(e.target.matches('input'))save()});$b('bz').onblur=()=>{$b('bz').value=s.zeros??3};
 el.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(b){s.color=b.dataset.col;save()}});

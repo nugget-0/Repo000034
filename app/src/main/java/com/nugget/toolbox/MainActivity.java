@@ -421,7 +421,17 @@ public class MainActivity extends Activity {
                         .put("icon", p.getBoolean("icon", true))
                         .put("bold", p.getBoolean("bold", true))
                         .put("hideLandscape", p.getBoolean("hideLandscape", true))
-                        .put("zeros", p.getInt("zeros", 3)).toString();
+                        .put("zeros", p.getInt("zeros", 3))
+                        .put("rows", p.getInt("rows", 1))
+                        .put("fit", p.getBoolean("fit", true))
+                        .put("netOn", p.getBoolean("netOn", false))
+                        .put("netText", p.getString("netText", "10G"))
+                        .put("arrows", p.getBoolean("arrows", true))
+                        .put("barsOn", p.getBoolean("barsOn", false))
+                        .put("bars", p.getInt("bars", 4))
+                        .put("barsMax", p.getInt("barsMax", 4))
+                        .put("textOn", p.getBoolean("textOn", false))
+                        .put("customText", p.getString("customText", "")).toString();
             } catch (Exception e) { return "{}"; }
         }
 
@@ -439,6 +449,16 @@ public class MainActivity extends Activity {
                         .putBoolean("bold", o.optBoolean("bold", true))
                         .putBoolean("hideLandscape", o.optBoolean("hideLandscape", true))
                         .putInt("zeros", Math.max(0, Math.min(BatteryService.MAX_ZEROS, o.optInt("zeros", 3))))
+                        .putInt("rows", Math.max(1, Math.min(20, o.optInt("rows", 1))))
+                        .putBoolean("fit", o.optBoolean("fit", true))
+                        .putBoolean("netOn", o.optBoolean("netOn", false))
+                        .putString("netText", o.optString("netText", "10G"))
+                        .putBoolean("arrows", o.optBoolean("arrows", true))
+                        .putBoolean("barsOn", o.optBoolean("barsOn", false))
+                        .putInt("barsMax", Math.max(1, Math.min(30, o.optInt("barsMax", 4))))
+                        .putInt("bars", Math.max(0, Math.min(30, o.optInt("bars", 4))))
+                        .putBoolean("textOn", o.optBoolean("textOn", false))
+                        .putString("customText", o.optString("customText", ""))
                         .apply();
             } catch (Exception ignored) {}
         }

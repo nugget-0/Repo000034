@@ -164,6 +164,17 @@ public class BatteryService extends AccessibilityService {
         try { view.color = Color.parseColor(prefs.getString("color", "#FFFFFF")); } catch (Exception e) { view.color = Color.WHITE; }
         view.icon = prefs.getBoolean("icon", true);
         view.bold = prefs.getBoolean("bold", true);
+        view.rows = Math.max(1, Math.min(20, prefs.getInt("rows", 1)));
+        view.fit = prefs.getBoolean("fit", true);
+        view.xOffset = dp(prefs.getFloat("x", 12f));
+        view.netOn = prefs.getBoolean("netOn", false);
+        view.netText = prefs.getString("netText", "10G");
+        view.arrows = prefs.getBoolean("arrows", true);
+        view.barsOn = prefs.getBoolean("barsOn", false);
+        view.barsMax = Math.max(1, Math.min(30, prefs.getInt("barsMax", 4)));
+        view.bars = Math.max(0, Math.min(view.barsMax, prefs.getInt("bars", 4)));
+        view.textOn = prefs.getBoolean("textOn", false);
+        view.customText = prefs.getString("customText", "");
         view.restyle();
 
         if (lp == null) {
@@ -293,46 +304,143 @@ public class BatteryService extends AccessibilityService {
         return Math.max(0, Math.min(0.9999999, frac));
     }
 
-    /** The number plus a small battery icon, drawn like the real status bar one. */
+    /**
+     * Everything drawn on the status bar, left to right:
+     * custom text, network type with data arrows, signal bars, then the battery number (in one or more rows) and icon.
+     */
     private static class BatteryView extends View {
-        String text = "";
+        String text = "", netText = "10G", customText = "";
         float textSize = 36, fill = 1;
-        int color = Color.WHITE;
-        boolean icon = true, bold = true, charging = false;
+        int color = Color.WHITE, rows = 1, xOffset = 0, bars = 4, barsMax = 4;
+        boolean icon = true, bold = true, charging = false, fit = true;
+        boolean netOn = false, arrows = true, barsOn = false, textOn = false;
         private final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint ip = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
         private final Path bolt = new Path();
+        private final Path tri = new Path();
+
+        // Worked out in layoutAll()
+        private String[] lines = {""};
+        private float numSize, numW, gap, textW, netW, barsW, iconW;
 
         BatteryView(Context c) { super(c); }
 
         void restyle() {
-            tp.setTextSize(textSize);
+            Typeface tf = bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
+            tp.setTypeface(tf);
             tp.setColor(color);
-            tp.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             // Same-width digits, so the icon doesn't wobble while the number counts down.
             tp.setFontFeatureSettings("tnum");
+            sp.setTypeface(tf);
+            sp.setColor(color);
             requestLayout();
             invalidate();
         }
 
-        private float iconW() { return icon ? textSize * 1.15f + textSize * 0.35f : 0; }
+        private float layoutAll(float h) {
+            gap = textSize * 0.45f;
+            sp.setTextSize(textSize);
+            textW = textOn && !customText.isEmpty() ? sp.measureText(customText) : 0;
+            sp.setTextSize(textSize * 0.72f);
+            netW = netOn && !netText.isEmpty() ? sp.measureText(netText) : 0;
+            barsW = barsOn ? barsMax * textSize * 0.2f + (barsMax - 1) * textSize * 0.08f : 0;
+            iconW = icon ? textSize * 1.15f : 0;
+
+            // Split the number into rows; the last row keeps the % sign.
+            int n = Math.max(1, Math.min(rows, text.length()));
+            int chunk = (int) Math.ceil(text.length() / (double) n);
+            n = Math.max(1, (int) Math.ceil(text.length() / (double) Math.max(1, chunk)));
+            lines = new String[n];
+            for (int i = 0; i < n; i++) lines[i] = text.substring(Math.min(text.length(), i * chunk), Math.min(text.length(), (i + 1) * chunk));
+
+            // Rows have to share the status bar height.
+            numSize = Math.min(textSize, h / (n * 1.12f));
+            tp.setTextSize(numSize);
+            numW = 0;
+            for (String l : lines) numW = Math.max(numW, tp.measureText(l));
+
+            float others = 0;
+            if (textW > 0) others += textW + gap;
+            if (netW > 0) others += netW + gap;
+            if (barsW > 0) others += barsW + gap;
+            if (iconW > 0) others += iconW + gap * 0.8f;
+            if (fit && numW > 0) {
+                // Shrink the number so the whole thing stays on screen.
+                float room = getResources().getDisplayMetrics().widthPixels - xOffset - others - textSize;
+                if (numW > room && room > 0) {
+                    numSize *= room / numW;
+                    tp.setTextSize(numSize);
+                    numW = 0;
+                    for (String l : lines) numW = Math.max(numW, tp.measureText(l));
+                }
+            }
+            return others + numW;
+        }
 
         @Override
         protected void onMeasure(int w, int h) {
-            int width = (int) Math.ceil(tp.measureText(text) + iconW()) + 2;
-            setMeasuredDimension(width, MeasureSpec.getSize(h));
+            int height = MeasureSpec.getSize(h);
+            setMeasuredDimension((int) Math.ceil(layoutAll(height)) + 2, height);
         }
 
         @Override
         protected void onDraw(Canvas c) {
-            float cy = getHeight() / 2f;
-            Paint.FontMetrics fm = tp.getFontMetrics();
-            float base = cy - (fm.ascent + fm.descent) / 2f;
-            c.drawText(text, 0, base, tp);
-            if (!icon) return;
+            float hgt = getHeight(), cy = hgt / 2f;
+            layoutAll(hgt);
+            float x = 0;
 
-            float x = tp.measureText(text) + textSize * 0.35f;
+            if (textW > 0) {
+                sp.setTextSize(textSize);
+                Paint.FontMetrics fm = sp.getFontMetrics();
+                c.drawText(customText, x, cy - (fm.ascent + fm.descent) / 2f, sp);
+                x += textW + gap;
+            }
+
+            if (netW > 0) {
+                sp.setTextSize(textSize * 0.72f);
+                Paint.FontMetrics fm = sp.getFontMetrics();
+                float th = fm.descent - fm.ascent;
+                float top = arrows ? cy - textSize * 0.62f : cy - th / 2f;
+                c.drawText(netText, x, top - fm.ascent, sp);
+                if (arrows) {
+                    // Little up and down data arrows under the network text, like the real one.
+                    float aw = textSize * 0.22f, ah = textSize * 0.26f, ay = cy + textSize * 0.3f, mx = x + netW / 2f;
+                    ip.setStyle(Paint.Style.FILL);
+                    ip.setColor(color);
+                    tri.reset();
+                    tri.moveTo(mx - aw * 1.2f, ay - ah / 2); tri.lineTo(mx - aw * 1.2f - aw / 2, ay + ah / 2 - ah * 0.1f); tri.lineTo(mx - aw * 1.2f + aw / 2, ay + ah / 2 - ah * 0.1f); tri.close();
+                    tri.moveTo(mx + aw * 1.2f, ay + ah / 2); tri.lineTo(mx + aw * 1.2f - aw / 2, ay - ah / 2 + ah * 0.1f); tri.lineTo(mx + aw * 1.2f + aw / 2, ay - ah / 2 + ah * 0.1f); tri.close();
+                    c.drawPath(tri, ip);
+                }
+                x += netW + gap;
+            }
+
+            if (barsW > 0) {
+                float bw = textSize * 0.2f, bg = textSize * 0.08f, full = textSize * 0.85f, bottom = cy + full / 2f;
+                ip.setStyle(Paint.Style.FILL);
+                for (int i = 0; i < barsMax; i++) {
+                    float bh = full * (0.3f + 0.7f * (barsMax == 1 ? 1 : i / (float) (barsMax - 1)));
+                    ip.setColor(i < bars ? color : (color & 0x00FFFFFF) | 0x55000000);
+                    c.drawRect(x, bottom - bh, x + bw, bottom, ip);
+                    x += bw + bg;
+                }
+                x += gap - bg;
+            }
+
+            // The battery number, right-aligned, one or more rows centred on the bar.
+            tp.setTextSize(numSize);
+            Paint.FontMetrics fm = tp.getFontMetrics();
+            float lh = numSize * 1.12f;
+            float firstBase = cy - (lines.length * lh) / 2f + lh / 2f - (fm.ascent + fm.descent) / 2f;
+            for (int i = 0; i < lines.length; i++) {
+                c.drawText(lines[i], x + numW - tp.measureText(lines[i]), firstBase + i * lh, tp);
+            }
+            x += numW;
+            if (iconW <= 0) return;
+
+            x += gap * 0.8f;
             float bw = textSize * 1.05f, bh = textSize * 0.62f, sw = Math.max(1.5f, textSize / 14f);
             r.set(x, cy - bh / 2, x + bw, cy + bh / 2);
             ip.setColor(color);
